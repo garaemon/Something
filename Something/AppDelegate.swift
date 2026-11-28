@@ -23,7 +23,11 @@ class AppDelegate: NSObject, NSApplicationDelegate {
     var settings = AppSettings()
     private lazy var settingsWindowPresenter = SettingsWindowPresenter(
         makeContent: { [unowned self] in
-            SettingsView(settings: self.settings, sidedHotKeyMonitor: self.sidedHotKeyMonitor)
+            SettingsView(
+                settings: self.settings,
+                sidedHotKeyMonitor: self.sidedHotKeyMonitor,
+                fetchLLMModelNames: self.fetchLLMModelNames
+            )
         })
     var settingsWindow: NSWindow? { settingsWindowPresenter.window }
     private var settingsSubscriptions: Set<AnyCancellable> = []
@@ -52,6 +56,10 @@ class AppDelegate: NSObject, NSApplicationDelegate {
     // launcher never posts a synthetic Cmd+C to the developer's desktop;
     // applicationDidFinishLaunching installs the real capturer.
     var captureSelection: () -> CapturedSelection = { .empty }
+    // Lists the models of the language model server for the settings window. The
+    // default lists none, so that a test that opens the settings never reaches a
+    // server; applicationDidFinishLaunching installs the real request.
+    var fetchLLMModelNames: LLMModelFetcher = { _ in [] }
     // The pick of the Random placement setting. Tests replace it to get a fixed one.
     var pickRandomMascotPlacement: ([MascotPlacement]) -> MascotPlacement = {
         $0.randomElement() ?? .top
@@ -85,6 +93,7 @@ class AppDelegate: NSObject, NSApplicationDelegate {
     func applicationDidFinishLaunching(_ aNotification: Notification) {
         let selectionCapturer = SelectionCapturer.makeDefault()
         captureSelection = { selectionCapturer.captureSelection(fallback: .none) }
+        fetchLLMModelNames = { try await LLMModelLister(baseURL: $0).fetchModelNames() }
         refreshApplicationsInBackground()
         repositoryLoader.refresh()
         fileLoader.refresh()
@@ -350,18 +359,6 @@ extension AppDelegate {
         ApplicationSource(applications: applications, launchApplication: launchApplication)
     }
 
-    static func makeRepositorySource(_ repositories: [GhqRepository]) -> RepositorySource {
-        RepositorySource(repositories: repositories, openRepository: openRepository)
-    }
-
-    static func makeFileSource(_ files: [LocalFile]) -> FileSource {
-        FileSource(
-            files: files,
-            openFile: openFile,
-            revealFile: { NSWorkspace.shared.activateFileViewerSelecting([$0.url]) }
-        )
-    }
-
     private static func launchApplication(_ application: LaunchableApplication) {
         NSWorkspace.shared.openApplication(
             at: application.url,
@@ -370,16 +367,6 @@ extension AppDelegate {
             guard let error else { return }
             NSLog("Failed to launch %@: %@", application.url.path, error.localizedDescription)
         }
-    }
-
-    private static func openRepository(_ repository: GhqRepository) {
-        guard !NSWorkspace.shared.open(repository.url) else { return }
-        NSLog("Failed to open %@", repository.url.path)
-    }
-
-    private static func openFile(_ file: LocalFile) {
-        guard !NSWorkspace.shared.open(file.url) else { return }
-        NSLog("Failed to open %@", file.url.path)
     }
 }
 
