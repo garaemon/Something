@@ -73,7 +73,7 @@ struct LocalLLMProvider: LLMProvider {
     /// Converts a transport error to an `LLMProviderError`. A
     /// `CancellationError` passes through, so that a caller that cancelled the
     /// stream does not see it as a failure.
-    private static func mapToProviderError(_ error: Error) -> Error {
+    static func mapToProviderError(_ error: Error) -> Error {
         if error is LLMProviderError || error is CancellationError { return error }
         guard let urlError = error as? URLError else {
             return LLMProviderError.other(description: error.localizedDescription)
@@ -135,7 +135,7 @@ struct LocalLLMProvider: LLMProvider {
 
     /// Falls back to the raw body when it is not an error JSON. Returns nil
     /// for an empty body.
-    private static func extractErrorMessage(from bodyText: String) -> String? {
+    static func extractErrorMessage(from bodyText: String) -> String? {
         guard !bodyText.isEmpty else { return nil }
         return ChatCompletionErrorMessage.extract(from: Data(bodyText.utf8)) ?? bodyText
     }
