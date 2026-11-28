@@ -35,6 +35,7 @@ final class AppSettings: ObservableObject {
         static let orgDirectoryPath = "orgDirectoryPath"
         static let shouldShowDockIcon = "shouldShowDockIcon"
         static let launcherScreenPlacement = "launcherScreenPlacement"
+        static let mascotPlacementPreference = "mascotPlacementPreference"
         static let llmBaseURL = "llmBaseURL"
         static let llmModelName = "llmModelName"
     }
@@ -79,6 +80,15 @@ final class AppSettings: ObservableObject {
             )
         }
     }
+    /// Where the mascot stands relative to the launcher, or random on each open.
+    @Published var mascotPlacementPreference: MascotPlacementPreference {
+        didSet {
+            userDefaults.set(
+                mascotPlacementPreference.rawValue,
+                forKey: StorageKey.mascotPlacementPreference
+            )
+        }
+    }
     /// Base URL of the local OpenAI-compatible server that AI commands call.
     @Published var llmBaseURL: String {
         didSet { userDefaults.set(llmBaseURL, forKey: StorageKey.llmBaseURL) }
@@ -117,6 +127,10 @@ final class AppSettings: ObservableObject {
             userDefaults.string(forKey: StorageKey.launcherScreenPlacement)
             .flatMap(LauncherScreenPlacement.init(rawValue:))
             ?? LauncherScreenPlacement.defaultPlacement
+        mascotPlacementPreference =
+            userDefaults.string(forKey: StorageKey.mascotPlacementPreference)
+            .flatMap(MascotPlacementPreference.init(rawValue:))
+            ?? MascotPlacementPreference.defaultPreference
         llmBaseURL = userDefaults.string(forKey: StorageKey.llmBaseURL) ?? Self.defaultLLMBaseURL
         llmModelName =
             userDefaults.string(forKey: StorageKey.llmModelName) ?? Self.defaultLLMModelName
@@ -204,6 +218,7 @@ final class AppSettings: ObservableObject {
         orgDirectoryPath = Self.defaultOrgDirectoryPath
         shouldShowDockIcon = true
         launcherScreenPlacement = LauncherScreenPlacement.defaultPlacement
+        mascotPlacementPreference = MascotPlacementPreference.defaultPreference
         llmBaseURL = Self.defaultLLMBaseURL
         llmModelName = Self.defaultLLMModelName
     }

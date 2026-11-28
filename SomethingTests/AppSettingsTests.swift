@@ -283,6 +283,39 @@ final class AppSettingsTests: XCTestCase {
         XCTAssertEqual(settings.launcherScreenPlacement, .lastPosition)
     }
 
+    func test_should_place_the_mascot_on_the_left_when_nothing_is_saved() {
+        let settings = AppSettings(userDefaults: makeUserDefaults())
+
+        XCTAssertEqual(settings.mascotPlacementPreference, .left)
+    }
+
+    func test_should_restore_saved_mascot_placement_preference() {
+        let userDefaults = makeUserDefaults()
+        AppSettings(userDefaults: userDefaults).mascotPlacementPreference = .random
+
+        let restoredSettings = AppSettings(userDefaults: userDefaults)
+
+        XCTAssertEqual(restoredSettings.mascotPlacementPreference, .random)
+    }
+
+    func test_should_fall_back_to_left_for_an_unknown_saved_mascot_placement() {
+        let userDefaults = makeUserDefaults()
+        userDefaults.set("somewhere", forKey: "mascotPlacementPreference")
+
+        let settings = AppSettings(userDefaults: userDefaults)
+
+        XCTAssertEqual(settings.mascotPlacementPreference, .left)
+    }
+
+    func test_should_place_the_mascot_on_the_left_after_reset() {
+        let settings = AppSettings(userDefaults: makeUserDefaults())
+        settings.mascotPlacementPreference = .top
+
+        settings.resetToDefaults()
+
+        XCTAssertEqual(settings.mascotPlacementPreference, .left)
+    }
+
     func test_should_default_org_directory_to_home_org() {
         let settings = AppSettings(userDefaults: makeUserDefaults())
 

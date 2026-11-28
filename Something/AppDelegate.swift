@@ -52,8 +52,8 @@ class AppDelegate: NSObject, NSApplicationDelegate {
     // launcher never posts a synthetic Cmd+C to the developer's desktop;
     // applicationDidFinishLaunching installs the real capturer.
     var captureSelection: () -> CapturedSelection = { .empty }
-    // Tests replace the random pick to get a fixed placement.
-    var chooseMascotPlacement: ([MascotPlacement]) -> MascotPlacement = {
+    // The pick of the Random placement setting. Tests replace it to get a fixed one.
+    var pickRandomMascotPlacement: ([MascotPlacement]) -> MascotPlacement = {
         $0.randomElement() ?? .top
     }
     // Tests replace the call to keep the test host's own activation policy.
@@ -228,17 +228,21 @@ class AppDelegate: NSObject, NSApplicationDelegate {
     private func attachMascotPanel(to launcher: NSWindow, controller: SomethingWindowController) {
         guard let viewModel = launcherViewModel else { return }
         // Only placements that fit on the screen are offered, so that the robot is not clipped.
-        let candidates =
+        let fitting =
             launcher.screen.map {
                 MascotPanelLayout.placements(
                     fittingLauncherFrame: launcher.frame,
                     within: $0.visibleFrame
                 )
             } ?? MascotPlacement.allCases
+        let placement = settings.mascotPlacementPreference.placement(
+            among: fitting,
+            pickRandom: pickRandomMascotPlacement
+        )
         let panel = MascotPanel.make(
             viewModel: viewModel,
             launcherFrame: launcher.frame,
-            placement: chooseMascotPlacement(candidates),
+            placement: placement,
             model: settings.mascotModel
         )
         launcher.addChildWindow(panel, ordered: .above)

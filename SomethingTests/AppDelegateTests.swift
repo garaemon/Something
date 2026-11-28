@@ -205,15 +205,21 @@ final class AppDelegateTests: XCTestCase {
         XCTAssertFalse(observedNames.contains("Safari — Stale"))
     }
 
-    func test_should_place_the_mascot_where_the_chooser_picks() throws {
+    func test_should_place_the_mascot_where_the_random_pick_lands_when_the_setting_is_random()
+        throws
+    {
+        let suiteName = "AppDelegateTests.\(UUID().uuidString)"
+        addTeardownBlock { UserDefaults().removePersistentDomain(forName: suiteName) }
         let appDelegate = makeAppDelegate()
-        appDelegate.chooseMascotPlacement = { _ in .left }
+        appDelegate.settings = AppSettings(userDefaults: UserDefaults(suiteName: suiteName)!)
+        appDelegate.settings.mascotPlacementPreference = .random
+        appDelegate.pickRandomMascotPlacement = { _ in .right }
         addTeardownBlock { @MainActor in appDelegate.window?.close() }
 
         appDelegate.openWindow()
         runMainLoop { appDelegate.mascotPanel != nil }
 
-        XCTAssertEqual(try XCTUnwrap(appDelegate.mascotPanel).placement, .left)
+        XCTAssertEqual(try XCTUnwrap(appDelegate.mascotPanel).placement, .right)
     }
 
     func test_should_open_launcher_when_dock_icon_is_clicked() {
