@@ -1,6 +1,6 @@
 import Cocoa
 
-// The loaders and sources of the cached repository and file lists.
+// The loaders of the cached repository and file lists, and the sources they fill.
 extension AppDelegate {
     func makeRepositoryLoader() -> BackgroundListLoader<String, GhqRepository> {
         let loader = BackgroundListLoader<String, GhqRepository>(

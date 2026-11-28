@@ -23,7 +23,11 @@ class AppDelegate: NSObject, NSApplicationDelegate {
     var settings = AppSettings()
     private lazy var settingsWindowPresenter = SettingsWindowPresenter(
         makeContent: { [unowned self] in
-            SettingsView(settings: self.settings, sidedHotKeyMonitor: self.sidedHotKeyMonitor)
+            SettingsView(
+                settings: self.settings,
+                sidedHotKeyMonitor: self.sidedHotKeyMonitor,
+                fetchLLMModelNames: self.fetchLLMModelNames
+            )
         })
     var settingsWindow: NSWindow? { settingsWindowPresenter.window }
     private var settingsSubscriptions: Set<AnyCancellable> = []
@@ -52,6 +56,10 @@ class AppDelegate: NSObject, NSApplicationDelegate {
     // launcher never posts a synthetic Cmd+C to the developer's desktop;
     // applicationDidFinishLaunching installs the real capturer.
     var captureSelection: () -> CapturedSelection = { .empty }
+    // Lists the models of the language model server for the settings window. The
+    // default lists none, so that a test that opens the settings never reaches a
+    // server; applicationDidFinishLaunching installs the real request.
+    var fetchLLMModelNames: LLMModelFetcher = { _ in [] }
     // The pick of the Random placement setting. Tests replace it to get a fixed one.
     var pickRandomMascotPlacement: ([MascotPlacement]) -> MascotPlacement = {
         $0.randomElement() ?? .top
@@ -85,6 +93,7 @@ class AppDelegate: NSObject, NSApplicationDelegate {
     func applicationDidFinishLaunching(_ aNotification: Notification) {
         let selectionCapturer = SelectionCapturer.makeDefault()
         captureSelection = { selectionCapturer.captureSelection(fallback: .none) }
+        fetchLLMModelNames = { try await LLMModelLister(baseURL: $0).fetchModelNames() }
         refreshApplicationsInBackground()
         repositoryLoader.refresh()
         fileLoader.refresh()
