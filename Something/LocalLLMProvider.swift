@@ -1,4 +1,5 @@
 import Foundation
+import os
 
 /// The status code and the body lines of an HTTP response.
 struct LLMHTTPResponse {
@@ -41,7 +42,13 @@ struct LocalLLMProvider: LLMProvider {
                     try await self.stream(prompt: prompt, into: continuation)
                     continuation.finish()
                 } catch {
-                    continuation.finish(throwing: Self.mapToProviderError(error))
+                    let mappedError = Self.mapToProviderError(error)
+                    if !(mappedError is CancellationError) {
+                        LLMLog.logger.error(
+                            "Request failed: \(String(describing: mappedError), privacy: .public)"
+                        )
+                    }
+                    continuation.finish(throwing: mappedError)
                 }
             }
             continuation.onTermination = { _ in task.cancel() }
@@ -97,20 +104,82 @@ struct LocalLLMProvider: LLMProvider {
         guard !modelName.trimmingCharacters(in: .whitespaces).isEmpty else {
             throw LLMProviderError.missingModel
         }
-        let response = try await transport(try makeRequest(prompt: prompt))
+        let request = try makeRequest(prompt: prompt)
+        let logger = LLMLog.logger
+        let startDate = Date()
+        let urlText = request.url?.absoluteString ?? ""
+        logger.info("POST \(urlText, privacy: .public) model=\(modelName, privacy: .public)")
+        let response = try await transport(request)
+        logger.info(
+            "HTTP \(response.statusCode) after \(Self.elapsed(since: startDate), privacy: .public)"
+        )
         guard (200..<300).contains(response.statusCode) else {
             throw try await makeHTTPError(response)
         }
+        try await forwardText(of: response, startDate: startDate, into: continuation)
+    }
+
+    /// Yields the text chunks of a successful response until `[DONE]`.
+    private func forwardText(
+        of response: LLMHTTPResponse,
+        startDate: Date,
+        into continuation: AsyncThrowingStream<String, Error>.Continuation
+    ) async throws {
+        let logger = LLMLog.logger
+        var counts = StreamCounts()
         for try await line in response.lines {
-            switch try ChatCompletionStreamParser.parse(line: line) {
-            case .text(let chunk): continuation.yield(chunk)
-            case .done: return
-            case .skip: continue
+            let event: ChatCompletionStreamEvent
+            do {
+                event = try ChatCompletionStreamParser.parse(line: line)
+            } catch {
+                logger.error("Unreadable line: \(Self.excerpt(of: line), privacy: .public)")
+                throw error
+            }
+            switch event {
+            case .text(let chunk):
+                if counts.textChunks == 0 {
+                    logger.info(
+                        "First text after \(Self.elapsed(since: startDate), privacy: .public)"
+                    )
+                }
+                counts.textChunks += 1
+                continuation.yield(chunk)
+            case .done:
+                let elapsed = Self.elapsed(since: startDate)
+                logger.info(
+                    "Done after \(elapsed, privacy: .public): \(counts.summary, privacy: .public)"
+                )
+                return
+            case .skip:
+                logSkipped(line: line, counts: &counts)
             }
         }
+        logger.error("The stream ended without [DONE]: \(counts.summary, privacy: .public)")
         // The server must end the answer with [DONE]; a cut connection looks
         // like a clean end otherwise.
         throw LLMProviderError.malformedResponse
+    }
+
+    // A data line without text is usually a role or finish chunk, but a
+    // reasoning model streams its thinking this way, under a field such as
+    // `reasoning_content`, before the first word of the answer.
+    private func logSkipped(line: String, counts: inout StreamCounts) {
+        guard line.hasPrefix("data:") else { return }
+        counts.skippedDataLines += 1
+        let excerpt = Self.excerpt(of: line)
+        if counts.skippedDataLines <= LLMLog.skippedLineInfoLimit {
+            LLMLog.logger.info("Data line without text: \(excerpt, privacy: .public)")
+        } else {
+            LLMLog.logger.debug("Data line without text: \(excerpt, privacy: .public)")
+        }
+    }
+
+    private static func excerpt(of line: String) -> String {
+        String(line.prefix(LLMLog.maximumLineLength))
+    }
+
+    private static func elapsed(since startDate: Date) -> String {
+        String(format: "%.2f s", Date().timeIntervalSince(startDate))
     }
 
     private func makeRequest(prompt: String) throws -> URLRequest {
@@ -143,5 +212,15 @@ struct LocalLLMProvider: LLMProvider {
     static func extractErrorMessage(from bodyText: String) -> String? {
         guard !bodyText.isEmpty else { return nil }
         return ChatCompletionErrorMessage.extract(from: Data(bodyText.utf8)) ?? bodyText
+    }
+}
+
+/// What one request received, for the log.
+private struct StreamCounts {
+    var textChunks = 0
+    var skippedDataLines = 0
+
+    var summary: String {
+        "\(textChunks) text chunks, \(skippedDataLines) data lines without text"
     }
 }

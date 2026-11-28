@@ -1,4 +1,5 @@
 import Cocoa
+import os
 
 // The dictionary lookup, which asks the local language model of the settings.
 extension AppDelegate {
@@ -14,7 +15,15 @@ extension AppDelegate {
     /// Streams the dictionary entry of `word` into the result panel of the
     /// open launcher.
     func lookUpInDictionary(_ word: String) {
-        guard let launcherViewModel else { return }
+        let logger = LLMLog.logger
+        guard let launcherViewModel else {
+            logger.error("Dictionary lookup without an open launcher")
+            return
+        }
+        let baseURL = settings.llmBaseURL
+        let modelName = settings.llmModelName
+        logger.info("Dictionary lookup: \(word, privacy: .public)")
+        logger.info("Base URL \(baseURL, privacy: .public), model \(modelName, privacy: .public)")
         let lookup = DictionaryLookup(
             provider: makeLLMProvider(),
             copyText: PasteboardWriter.copyText,
@@ -27,7 +36,9 @@ extension AppDelegate {
     // next one.
     private func makeLLMProvider() -> any LLMProvider {
         guard let baseURL = URL(string: settings.llmBaseURL), baseURL.scheme != nil else {
-            return FailingLLMProvider(error: .invalidBaseURL(settings.llmBaseURL))
+            let baseURLText = settings.llmBaseURL
+            LLMLog.logger.error("The base URL is not a URL: \(baseURLText, privacy: .public)")
+            return FailingLLMProvider(error: .invalidBaseURL(baseURLText))
         }
         return LocalLLMProvider(baseURL: baseURL, modelName: settings.llmModelName)
     }
