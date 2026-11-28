@@ -9,8 +9,12 @@ extension AppDelegate {
             makeLoadFunction: { [weak self] in
                 let catalog = self?.repositoryCatalog
                 return { rootPath in
-                    catalog?.loadRepositories(URL(fileURLWithPath: rootPath, isDirectory: true))
+                    let repositories =
+                        catalog?.loadRepositories(URL(fileURLWithPath: rootPath, isDirectory: true))
                         ?? []
+                    // Sorted here, off the main thread, so that the source's
+                    // own sort on the main thread only confirms the order.
+                    return ApplicationMatcher.sortByName(repositories, name: \.name)
                 }
             }
         )

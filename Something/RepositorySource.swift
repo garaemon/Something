@@ -4,24 +4,28 @@ import Foundation
 /// folder, and opens the picked one.
 struct RepositorySource: CandidateSource {
     let sourceID = CandidateSourceID("repositories")
-    let repositories: [GhqRepository]
-    let openRepository: (GhqRepository) -> Void
+    // Built once, so that a keystroke neither sorts nor rebuilds the rows.
+    private let index: SearchIndex<LauncherCandidate>
 
-    func makeCandidates(matching query: String) -> [LauncherCandidate] {
-        ApplicationMatcher.filterItems(repositories, matching: query, name: \.name).map(
-            makeCandidate
-        )
+    init(repositories: [GhqRepository], openRepository: @escaping (GhqRepository) -> Void) {
+        let sourceID = self.sourceID
+        let candidates = repositories.map { repository -> LauncherCandidate in
+            let openAction = LauncherAction(
+                title: "Open in Finder",
+                perform: { openRepository(repository) }
+            )
+            return LauncherCandidate(
+                id: LauncherCandidateID(sourceID: sourceID, item: repository),
+                name: repository.name,
+                icon: .folder,
+                kind: .repository,
+                actions: [openAction]
+            )
+        }
+        index = SearchIndex(candidates, name: \.name)
     }
 
-    private func makeCandidate(for repository: GhqRepository) -> LauncherCandidate {
-        LauncherCandidate(
-            id: LauncherCandidateID(sourceID: sourceID, item: repository),
-            name: repository.name,
-            icon: .folder,
-            kind: .repository,
-            actions: [
-                LauncherAction(title: "Open in Finder", perform: { openRepository(repository) })
-            ]
-        )
+    func makeCandidates(matching query: String) -> [LauncherCandidate] {
+        index.filter(matching: query)
     }
 }

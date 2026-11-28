@@ -190,9 +190,9 @@ final class LauncherViewModel: ObservableObject {
     // Keeps the order of the actions, unlike the candidate matcher, so that
     // the default action stays first.
     private func updateActions() {
-        let patterns = ApplicationMatcher.splitPatterns(actionQuery)
+        let patterns = SearchKey.patterns(of: actionQuery)
         actions = (actionTarget?.actions ?? []).filter {
-            ApplicationMatcher.containsAllPatterns($0.title.lowercased(), patterns: patterns)
+            SearchKey($0.title).containsAll(patterns)
         }
         selectedActionIndex = 0
     }

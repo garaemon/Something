@@ -16,11 +16,9 @@ struct FileSource: CandidateSource {
     // An empty query lists nothing, so that opening the launcher does not
     // bury the repositories under every file of the folders.
     func makeCandidates(matching query: String) -> [LauncherCandidate] {
-        let patterns = ApplicationMatcher.splitPatterns(query)
+        let patterns = SearchKey.patterns(of: query)
         guard !patterns.isEmpty else { return [] }
-        let matchedFiles = files.lazy.filter {
-            ApplicationMatcher.containsAllPatterns($0.lowercasedName, patterns: patterns)
-        }
+        let matchedFiles = files.lazy.filter { $0.searchKey.containsAll(patterns) }
         return matchedFiles.prefix(Self.candidateLimit).map(makeCandidate)
     }
 

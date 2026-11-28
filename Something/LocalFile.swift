@@ -6,14 +6,14 @@ struct LocalFile: Hashable {
     /// `Downloads/reports/q3.pdf`.
     let name: String
     let url: URL
-    /// `name` in lowercase. The folders can hold tens of thousands of files,
-    /// so the launcher narrows by this copy instead of lowercasing every name
-    /// on each keystroke.
-    let lowercasedName: String
+    /// The search key of `name`. The folders can hold tens of thousands of
+    /// files, so the catalog builds the key once, on its background queue,
+    /// instead of the launcher on each keystroke.
+    let searchKey: SearchKey
 
     init(name: String, url: URL) {
         self.name = name
         self.url = url
-        self.lowercasedName = name.lowercased()
+        self.searchKey = SearchKey(name)
     }
 }

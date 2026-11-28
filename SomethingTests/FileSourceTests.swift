@@ -80,4 +80,13 @@ final class FileSourceTests: XCTestCase {
 
         XCTAssertEqual(kinds, [.file])
     }
+
+    func test_should_match_decomposed_file_name_with_precomposed_query() {
+        // HFS+ stores "が" as "か" plus a combining mark, but typing gives "が".
+        let source = makeSource([makeFile("Downloads/\u{304B}\u{3099}.pdf")])
+
+        let candidates = source.makeCandidates(matching: "\u{304C}")
+
+        XCTAssertEqual(candidates.count, 1)
+    }
 }
