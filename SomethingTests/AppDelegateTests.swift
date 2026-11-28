@@ -160,6 +160,22 @@ final class AppDelegateTests: XCTestCase {
         XCTAssertEqual(appDelegate.launcherViewModel?.capturedSelection, selection)
     }
 
+    func test_should_offer_a_dictionary_lookup_of_the_captured_selection() throws {
+        let appDelegate = makeAppDelegate()
+        appDelegate.captureSelection = {
+            CapturedSelection(sourceApplication: nil, text: "serendipity")
+        }
+        addTeardownBlock { @MainActor in appDelegate.window?.close() }
+
+        appDelegate.openWindow()
+        let launcherViewModel = try XCTUnwrap(appDelegate.launcherViewModel)
+        launcherViewModel.query = "d"
+
+        XCTAssertTrue(
+            launcherViewModel.candidates.map(\.name).contains("Look up selection: serendipity")
+        )
+    }
+
     func test_should_show_listed_windows_in_open_launcher() throws {
         let appDelegate = makeAppDelegate()
         appDelegate.windowCatalog = WindowCatalog(loadWindows: { [makeWindow("Safari", "GitHub")] })

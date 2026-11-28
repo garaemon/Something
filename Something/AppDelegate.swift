@@ -180,8 +180,9 @@ class AppDelegate: NSObject, NSApplicationDelegate {
             self?.revealPendingLauncher = nil
         }
 
-        newWindow.contentView = NSHostingView(rootView: makeLauncherView(in: newWindow))
-        launcherViewModel?.capturedSelection = selectionBeforeOpening
+        newWindow.contentView = NSHostingView(
+            rootView: makeLauncherView(in: newWindow, selection: selectionBeforeOpening)
+        )
         // Rescan on every open so that newly installed applications reach the
         // open launcher when the scan finishes.
         refreshApplicationsInBackground()
@@ -260,7 +261,10 @@ class AppDelegate: NSObject, NSApplicationDelegate {
         panel.close()
     }
 
-    private func makeLauncherView(in window: NSWindow) -> LauncherView {
+    private func makeLauncherView(
+        in window: NSWindow,
+        selection: CapturedSelection
+    ) -> LauncherView {
         let viewModel = LauncherViewModel(sources: [
             // The result comes first, as in Raycast: an expression rarely
             // matches a window or an application, and Return copies it.
@@ -268,6 +272,7 @@ class AppDelegate: NSObject, NSApplicationDelegate {
             UnitConversionSource(copyText: PasteboardWriter.copyText),
             // A quicklink the user named comes before partial matches, so that `gh` opens it.
             QuicklinkSource.makeDefault(store: quicklinkStore),
+            makeDictionarySource(selectedText: selection.text),
             Self.makeWindowSource([]),
             Self.makeApplicationSource(cachedApplications),
             Self.makeRepositorySource(repositoryLoader.cachedItems),
@@ -283,6 +288,7 @@ class AppDelegate: NSObject, NSApplicationDelegate {
             ),
             AddTaskSource(captureTask: { [weak self] in self?.captureTask(titled: $0) }),
         ])
+        viewModel.capturedSelection = selection
         launcherViewModel = viewModel
         return Self.makeLauncherView(viewModel: viewModel, window: window)
     }
@@ -345,18 +351,6 @@ extension AppDelegate {
         ApplicationSource(applications: applications, launchApplication: launchApplication)
     }
 
-    static func makeRepositorySource(_ repositories: [GhqRepository]) -> RepositorySource {
-        RepositorySource(repositories: repositories, openRepository: openRepository)
-    }
-
-    static func makeFileSource(_ files: [LocalFile]) -> FileSource {
-        FileSource(
-            files: files,
-            openFile: openFile,
-            revealFile: { NSWorkspace.shared.activateFileViewerSelecting([$0.url]) }
-        )
-    }
-
     private static func launchApplication(_ application: LaunchableApplication) {
         NSWorkspace.shared.openApplication(
             at: application.url,
@@ -365,16 +359,6 @@ extension AppDelegate {
             guard let error else { return }
             NSLog("Failed to launch %@: %@", application.url.path, error.localizedDescription)
         }
-    }
-
-    private static func openRepository(_ repository: GhqRepository) {
-        guard !NSWorkspace.shared.open(repository.url) else { return }
-        NSLog("Failed to open %@", repository.url.path)
-    }
-
-    private static func openFile(_ file: LocalFile) {
-        guard !NSWorkspace.shared.open(file.url) else { return }
-        NSLog("Failed to open %@", file.url.path)
     }
 }
 

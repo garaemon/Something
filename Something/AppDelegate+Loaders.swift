@@ -1,6 +1,6 @@
 import Cocoa
 
-// The loaders of the cached repository and file lists.
+// The loaders and sources of the cached repository and file lists.
 extension AppDelegate {
     func makeRepositoryLoader() -> BackgroundListLoader<String, GhqRepository> {
         let loader = BackgroundListLoader<String, GhqRepository>(
@@ -41,5 +41,27 @@ extension AppDelegate {
             self?.launcherViewModel?.replaceSource(Self.makeFileSource(files))
         }
         return loader
+    }
+
+    static func makeRepositorySource(_ repositories: [GhqRepository]) -> RepositorySource {
+        RepositorySource(repositories: repositories, openRepository: openRepository)
+    }
+
+    static func makeFileSource(_ files: [LocalFile]) -> FileSource {
+        FileSource(
+            files: files,
+            openFile: openFile,
+            revealFile: { NSWorkspace.shared.activateFileViewerSelecting([$0.url]) }
+        )
+    }
+
+    private static func openRepository(_ repository: GhqRepository) {
+        guard !NSWorkspace.shared.open(repository.url) else { return }
+        NSLog("Failed to open %@", repository.url.path)
+    }
+
+    private static func openFile(_ file: LocalFile) {
+        guard !NSWorkspace.shared.open(file.url) else { return }
+        NSLog("Failed to open %@", file.url.path)
     }
 }
