@@ -59,6 +59,11 @@ struct SettingsView: View {
                     .frame(width: Self.previewSize, height: Self.previewSize)
                     Spacer()
                 }
+                Picker("Placement", selection: $settings.mascotPlacementPreference) {
+                    ForEach(MascotPlacementPreference.allCases) { preference in
+                        Text(preference.title).tag(preference)
+                    }
+                }
                 ColorPicker(
                     "Head color",
                     selection: makeColorBinding(\.mascotHeadColor),
@@ -74,7 +79,7 @@ struct SettingsView: View {
             } footer: {
                 // The launcher's mascot exists only while the launcher is open,
                 // and the launcher closes when this window takes focus.
-                Text("The launcher's mascot takes the new colors the next time it opens.")
+                Text("The launcher's mascot takes the new colors and placement when it next opens.")
                     .font(.caption)
                     .foregroundStyle(.secondary)
             }
@@ -215,7 +220,11 @@ struct SettingsView: View {
                 .foregroundStyle(.secondary)
         }
     }
+}
 
+// The panel and binding helpers live in an extension, which keeps the struct
+// body under SwiftLint's type_body_length limit.
+extension SettingsView {
     private func addFileFolder() {
         let openPanel = NSOpenPanel()
         openPanel.canChooseDirectories = true
