@@ -13,9 +13,12 @@ final class AppDelegateSettingsTests: XCTestCase {
         appDelegate.windowCatalog = WindowCatalog(loadWindows: { [] })
         appDelegate.repositoryCatalog = RepositoryCatalog(loadRepositories: { _ in [] })
         appDelegate.fileCatalog = FileCatalog(loadFiles: { _ in [] })
+        appDelegate.quicklinkStore = QuicklinkStore(fileURL: URL(fileURLWithPath: "/nonexistent/quicklinks.json"))
         appDelegate.settings = AppSettings(userDefaults: UserDefaults(suiteName: suiteName)!)
         // The real call would switch the test host's own Dock icon.
         appDelegate.applyActivationPolicy = { _ in }
+        // A real tap would swallow the developer's keystrokes.
+        appDelegate.keyEventTapInstaller = FakeKeyEventTapInstaller()
         addTeardownBlock { @MainActor in
             appDelegate.window?.close()
             appDelegate.settingsWindow?.close()
@@ -28,7 +31,7 @@ final class AppDelegateSettingsTests: XCTestCase {
 
         appDelegate.startObservingSettings()
 
-        XCTAssertEqual(appDelegate.myHotKey?.keyCombo, AppSettings.defaultHotKeyCombo)
+        XCTAssertEqual(appDelegate.registeredHotKeys.map(\.keyCombo), [AppSettings.defaultHotKeyCombo])
     }
 
     func test_should_register_new_hot_key_when_setting_changes() {
@@ -36,18 +39,78 @@ final class AppDelegateSettingsTests: XCTestCase {
         appDelegate.startObservingSettings()
         let newCombo = KeyCombo(key: .j, modifiers: [.control, .option, .command])
 
-        appDelegate.settings.hotKeyCombo = newCombo
+        let bindingID = appDelegate.settings.hotKeyBindings[0].id
+        appDelegate.settings.assignKeyCombo(newCombo, toBindingID: bindingID)
 
-        XCTAssertEqual(appDelegate.myHotKey?.keyCombo, newCombo)
+        XCTAssertEqual(appDelegate.registeredHotKeys.map(\.keyCombo), [newCombo])
+    }
+
+    func test_should_register_every_binding() {
+        let appDelegate = makeAppDelegate()
+        appDelegate.startObservingSettings()
+
+        appDelegate.settings.addHotKeyBinding()
+
+        XCTAssertEqual(appDelegate.registeredHotKeys.count, 2)
+    }
+
+    func test_should_run_command_of_binding() {
+        let appDelegate = makeAppDelegate()
+        appDelegate.startObservingSettings()
+        appDelegate.settings.addHotKeyBinding()
+        let bindingID = appDelegate.settings.hotKeyBindings[1].id
+        appDelegate.settings.updateCommand(.openSettings, forBindingID: bindingID)
+
+        appDelegate.registeredHotKeys[1].keyDownHandler?()
+
+        XCTAssertEqual(appDelegate.settingsWindow?.isVisible, true)
     }
 
     func test_should_pause_hot_key_while_recording() {
         let appDelegate = makeAppDelegate()
         appDelegate.startObservingSettings()
 
-        appDelegate.settings.isRecordingHotKey = true
+        appDelegate.settings.recordingBindingID = appDelegate.settings.hotKeyBindings[0].id
 
-        XCTAssertEqual(appDelegate.myHotKey?.isPaused, true)
+        XCTAssertEqual(appDelegate.registeredHotKeys.map(\.isPaused), [true])
+    }
+
+    func test_should_not_register_sided_binding_with_carbon() {
+        let appDelegate = makeAppDelegate()
+        appDelegate.startObservingSettings()
+        let bindingID = appDelegate.settings.hotKeyBindings[0].id
+
+        appDelegate.settings.assignKeyCombo(
+            KeyCombo(key: .e, modifiers: [.shift]),
+            modifierSides: ModifierSides(shift: .right),
+            toBindingID: bindingID)
+
+        XCTAssertEqual(appDelegate.registeredHotKeys.count, 0)
+    }
+
+    func test_should_hand_sided_binding_to_the_event_tap() {
+        let appDelegate = makeAppDelegate()
+        let installer = FakeKeyEventTapInstaller()
+        appDelegate.keyEventTapInstaller = installer
+        appDelegate.isAccessibilityTrusted = { true }
+        appDelegate.startObservingSettings()
+        let bindingID = appDelegate.settings.hotKeyBindings[0].id
+
+        appDelegate.settings.assignKeyCombo(
+            KeyCombo(key: .e, modifiers: [.shift]),
+            modifierSides: ModifierSides(shift: .right),
+            toBindingID: bindingID)
+
+        XCTAssertEqual(installer.installCount, 1)
+    }
+
+    func test_should_pause_sided_hot_keys_while_recording() {
+        let appDelegate = makeAppDelegate()
+        appDelegate.startObservingSettings()
+
+        appDelegate.settings.recordingBindingID = appDelegate.settings.hotKeyBindings[0].id
+
+        XCTAssertTrue(appDelegate.sidedHotKeyMonitor.isPaused)
     }
 
     func test_should_show_settings_window() {

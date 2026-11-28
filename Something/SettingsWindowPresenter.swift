@@ -6,12 +6,12 @@ import SwiftUI
 final class SettingsWindowPresenter {
     private(set) var window: NSWindow?
     private var closeObserver: NSObjectProtocol?
-    // Read on every show, because tests replace the delegate's settings after
-    // the presenter exists.
-    private let readSettings: () -> AppSettings
+    // Called on every show, because tests replace the delegate's settings
+    // after the presenter exists.
+    private let makeContent: () -> SettingsView
 
-    init(readSettings: @escaping () -> AppSettings) {
-        self.readSettings = readSettings
+    init(makeContent: @escaping () -> SettingsView) {
+        self.makeContent = makeContent
     }
 
     /// Shows the settings window, creating it on first use.
@@ -50,6 +50,6 @@ final class SettingsWindowPresenter {
     }
 
     private func makeContentView() -> NSView {
-        NSHostingView(rootView: SettingsView(settings: readSettings()))
+        NSHostingView(rootView: makeContent())
     }
 }

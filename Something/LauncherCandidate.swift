@@ -51,10 +51,14 @@ enum LauncherCandidateKind: CaseIterable {
     case application
     case repository
     case file
+    case quicklink
     case webSearch
     case settings
     case calculator
+    case unit
     case scratch
+    case capture
+    case task
 
     /// The short text of the badge, such as "Window".
     var label: String {
@@ -63,10 +67,14 @@ enum LauncherCandidateKind: CaseIterable {
         case .application: "App"
         case .repository: "Repo"
         case .file: "File"
+        case .quicklink: "Link"
         case .webSearch: "Web"
         case .settings: "Settings"
         case .calculator: "Calc"
+        case .unit: "Unit"
         case .scratch: "Scratch"
+        case .capture: "Capture"
+        case .task: "Task"
         }
     }
 
@@ -78,16 +86,18 @@ enum LauncherCandidateKind: CaseIterable {
         case .application: "app.badge"
         case .repository: "arrow.triangle.branch"
         case .file: "doc"
+        case .quicklink: "link"
         case .webSearch: "globe"
         case .settings: "slider.horizontal.3"
         case .calculator: "function"
+        case .unit: "ruler"
         case .scratch: "text.cursor"
+        case .capture: "camera.viewfinder"
+        case .task: "checklist"
         }
     }
 }
 
-// TODO(garaemon): Let the user pick a non-default action and show `title` in
-// that list, for example with Tab. https://github.com/garaemon/Something/issues/20
 /// One thing that the user can do with a candidate, such as opening it.
 struct LauncherAction {
     /// The label of the action, such as "Open in Finder".
