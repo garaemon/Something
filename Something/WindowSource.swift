@@ -4,20 +4,28 @@ import Foundation
 /// title, and brings the picked one to the front.
 struct WindowSource: CandidateSource {
     let sourceID = CandidateSourceID("windows")
-    let windows: [SwitchableWindow]
-    let raiseWindow: (SwitchableWindow) -> Void
+    // Built once, so that a keystroke neither sorts nor rebuilds the rows.
+    private let index: SearchIndex<LauncherCandidate>
 
-    func makeCandidates(matching query: String) -> [LauncherCandidate] {
-        ApplicationMatcher.filterItems(windows, matching: query, name: \.name).map(makeCandidate)
+    init(windows: [SwitchableWindow], raiseWindow: @escaping (SwitchableWindow) -> Void) {
+        let sourceID = self.sourceID
+        let candidates = windows.map { window -> LauncherCandidate in
+            let raiseAction = LauncherAction(
+                title: "Switch to Window",
+                perform: { raiseWindow(window) }
+            )
+            return LauncherCandidate(
+                id: LauncherCandidateID(sourceID: sourceID, item: window),
+                name: window.name,
+                icon: .runningApplication(window.processIdentifier),
+                kind: .window,
+                actions: [raiseAction]
+            )
+        }
+        index = SearchIndex(candidates, name: \.name)
     }
 
-    private func makeCandidate(for window: SwitchableWindow) -> LauncherCandidate {
-        LauncherCandidate(
-            id: LauncherCandidateID(sourceID: sourceID, item: window),
-            name: window.name,
-            icon: .runningApplication(window.processIdentifier),
-            kind: .window,
-            actions: [LauncherAction(title: "Switch to Window", perform: { raiseWindow(window) })]
-        )
+    func makeCandidates(matching query: String) -> [LauncherCandidate] {
+        index.filter(matching: query)
     }
 }

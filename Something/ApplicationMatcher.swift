@@ -16,35 +16,23 @@ enum ApplicationMatcher {
 
     /// Returns the items whose `name` contains every whitespace-separated
     /// pattern in `query`, ordered as `filterApplications` orders applications.
+    ///
+    /// Builds a `SearchIndex` on each call. A source that narrows the same
+    /// long list on every keystroke keeps its own `SearchIndex` instead.
     static func filterItems<Item>(
         _ items: [Item],
         matching query: String,
         name: (Item) -> String
     ) -> [Item] {
-        let patterns = splitPatterns(query)
-        let matchedItems = items.filter {
-            containsAllPatterns(name($0).lowercased(), patterns: patterns)
-        }
-        guard let firstPattern = patterns.first else {
-            return sortByName(matchedItems, name: name)
-        }
-        let prefixMatches = matchedItems.filter { name($0).lowercased().hasPrefix(firstPattern) }
-        let otherMatches = matchedItems.filter { !name($0).lowercased().hasPrefix(firstPattern) }
-        return sortByName(prefixMatches, name: name) + sortByName(otherMatches, name: name)
+        SearchIndex(items, name: name).filter(matching: query)
     }
 
-    /// Returns the lowercased whitespace-separated patterns of `query`.
-    static func splitPatterns(_ query: String) -> [String] {
-        query.lowercased().split(whereSeparator: \.isWhitespace).map(String.init)
-    }
-
-    /// Returns whether `lowercasedName` contains every pattern. The caller
-    /// lowercases the name, so that a list can lowercase its names once.
-    static func containsAllPatterns(_ lowercasedName: String, patterns: [String]) -> Bool {
-        patterns.allSatisfy { lowercasedName.contains($0) }
-    }
-
-    private static func sortByName<Item>(_ items: [Item], name: (Item) -> String) -> [Item] {
+    /// Returns `items` ordered by name, as Finder orders names, so that
+    /// "App 2" comes before "App 10".
+    ///
+    /// Swift's sort finds runs that are already in order, so sorting a list
+    /// sorted by this function again costs only one comparison per item.
+    static func sortByName<Item>(_ items: [Item], name: (Item) -> String) -> [Item] {
         items.sorted { name($0).localizedStandardCompare(name($1)) == .orderedAscending }
     }
 }

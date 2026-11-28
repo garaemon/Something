@@ -290,7 +290,12 @@ class AppDelegate: NSObject, NSApplicationDelegate {
     private func refreshApplicationsInBackground() {
         let catalog = applicationCatalog
         applicationScanQueue.async { [weak self] in
-            let applications = catalog.loadApplications()
+            // Sorted here, off the main thread, so that the source's own sort
+            // on the main thread only confirms the order.
+            let applications = ApplicationMatcher.sortByName(
+                catalog.loadApplications(),
+                name: \.name
+            )
             DispatchQueue.main.async {
                 self?.cachedApplications = applications
                 self?.launcherViewModel?.replaceSource(Self.makeApplicationSource(applications))
