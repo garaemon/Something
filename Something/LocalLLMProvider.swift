@@ -92,6 +92,11 @@ struct LocalLLMProvider: LLMProvider {
         prompt: String,
         into continuation: AsyncThrowingStream<String, Error>.Continuation
     ) async throws {
+        // Reported here, because a server answers an empty model with an
+        // error that does not point at the settings.
+        guard !modelName.trimmingCharacters(in: .whitespaces).isEmpty else {
+            throw LLMProviderError.missingModel
+        }
         let response = try await transport(try makeRequest(prompt: prompt))
         guard (200..<300).contains(response.statusCode) else {
             throw try await makeHTTPError(response)
