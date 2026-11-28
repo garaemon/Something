@@ -8,6 +8,8 @@ import UniformTypeIdentifiers
 struct SettingsView: View {
     @ObservedObject var settings: AppSettings
     @ObservedObject var sidedHotKeyMonitor: SidedHotKeyMonitor
+    /// Lists the models of the language model server for the model menu.
+    let fetchLLMModelNames: LLMModelFetcher
     @State private var commandPickerGeneration = 0
 
     private static let previewSize: CGFloat = 160
@@ -42,7 +44,7 @@ struct SettingsView: View {
             }
             hotKeysSection
             fileFoldersSection
-            languageModelSection
+            LanguageModelSettingsSection(settings: settings, fetchModelNames: fetchLLMModelNames)
             Section {
                 HStack {
                     Spacer()
@@ -209,19 +211,6 @@ struct SettingsView: View {
             Text("File Folders")
         } footer: {
             Text("The launcher lists the files under these folders when you type a query.")
-                .font(.caption)
-                .foregroundStyle(.secondary)
-        }
-    }
-
-    private var languageModelSection: some View {
-        Section {
-            TextField("Base URL", text: $settings.llmBaseURL)
-            TextField("Model", text: $settings.llmModelName, prompt: Text("gemma3"))
-        } header: {
-            Text("Language Model")
-        } footer: {
-            Text("An OpenAI-compatible server on this Mac, such as Ollama or LM Studio.")
                 .font(.caption)
                 .foregroundStyle(.secondary)
         }
