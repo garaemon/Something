@@ -231,7 +231,11 @@ struct SettingsView: View {
                 .foregroundStyle(.secondary)
         }
     }
+}
 
+// The panel and binding helpers live in an extension, which keeps the struct
+// body under SwiftLint's type_body_length limit.
+extension SettingsView {
     private func addFileFolder() {
         let openPanel = NSOpenPanel()
         openPanel.canChooseDirectories = true
