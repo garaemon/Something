@@ -1,6 +1,5 @@
 import AppKit
 import ApplicationServices
-import Carbon.HIToolbox
 
 extension SelectionCapturer {
     /// Returns a capturer wired to the system: the frontmost application of
@@ -12,7 +11,7 @@ extension SelectionCapturer {
             readAccessibilitySelection: SystemSelectionServices.readAccessibilitySelection,
             pasteboard: GeneralSelectionPasteboard(),
             canPostCopyKey: { AXIsProcessTrusted() },
-            postCopyKey: SystemSelectionServices.postCopyKey,
+            postCopyKey: { SyntheticKeyPoster.postCommandKey(SyntheticKeyPoster.copyKeyCode) },
             pauseBetweenPolls: { Thread.sleep(forTimeInterval: 0.01) },
             maximumPollCount: 30,
             ownProcessIdentifier: ProcessInfo.processInfo.processIdentifier
@@ -20,7 +19,8 @@ extension SelectionCapturer {
     }
 }
 
-private struct GeneralSelectionPasteboard: SelectionPasteboard {
+/// The general pasteboard. The selection capture and paste back share it.
+struct GeneralSelectionPasteboard: SelectionPasteboard {
     private var pasteboard: NSPasteboard { .general }
 
     var changeCount: Int { pasteboard.changeCount }
@@ -50,8 +50,6 @@ private struct GeneralSelectionPasteboard: SelectionPasteboard {
 }
 
 private enum SystemSelectionServices {
-    private static let copyKeyCode = CGKeyCode(kVK_ANSI_C)
-
     static func readFrontmostApplication() -> SourceApplication? {
         guard let application = NSWorkspace.shared.frontmostApplication else { return nil }
         return SourceApplication(
@@ -92,33 +90,5 @@ private enum SystemSelectionServices {
             return nil
         }
         return selectedValue as? String
-    }
-
-    /// Posting a key event needs the Accessibility permission. Without it the
-    /// event is dropped silently, so the caller must not wait for a copy.
-    static func postCopyKey() -> Bool {
-        guard AXIsProcessTrusted() else { return false }
-        // The hot key fires on key down, so the user still holds its modifiers.
-        // A private state keeps them out of the event: Cmd+Shift+C would not copy.
-        let source = CGEventSource(stateID: .privateState)
-        guard
-            let keyDown = CGEvent(
-                keyboardEventSource: source,
-                virtualKey: copyKeyCode,
-                keyDown: true
-            ),
-            let keyUp = CGEvent(
-                keyboardEventSource: source,
-                virtualKey: copyKeyCode,
-                keyDown: false
-            )
-        else {
-            return false
-        }
-        keyDown.flags = .maskCommand
-        keyUp.flags = .maskCommand
-        keyDown.post(tap: .cghidEventTap)
-        keyUp.post(tap: .cghidEventTap)
-        return true
     }
 }

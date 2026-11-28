@@ -284,6 +284,7 @@ class AppDelegate: NSObject, NSApplicationDelegate {
             AddTaskSource(captureTask: { [weak self] in self?.captureTask(titled: $0) }),
         ])
         launcherViewModel = viewModel
+        viewModel.pasteText = { [weak self] in self?.pasteBack($0, into: $1) }
         return Self.makeLauncherView(viewModel: viewModel, window: window)
     }
 
