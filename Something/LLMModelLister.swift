@@ -45,7 +45,7 @@ struct LLMModelLister {
                 throw LLMProviderError.httpError(
                     statusCode: response.statusCode,
                     message: LocalLLMProvider.extractErrorMessage(
-                        from: String(decoding: response.data, as: UTF8.self)
+                        from: String(bytes: response.data, encoding: .utf8) ?? ""
                     )
                 )
             }
