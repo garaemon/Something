@@ -189,8 +189,9 @@ class AppDelegate: NSObject, NSApplicationDelegate {
             self?.revealPendingLauncher = nil
         }
 
-        newWindow.contentView = NSHostingView(rootView: makeLauncherView(in: newWindow))
-        launcherViewModel?.capturedSelection = selectionBeforeOpening
+        newWindow.contentView = NSHostingView(
+            rootView: makeLauncherView(in: newWindow, selection: selectionBeforeOpening)
+        )
         // Rescan on every open so that newly installed applications reach the
         // open launcher when the scan finishes.
         refreshApplicationsInBackground()
@@ -273,7 +274,10 @@ class AppDelegate: NSObject, NSApplicationDelegate {
         panel.close()
     }
 
-    private func makeLauncherView(in window: NSWindow) -> LauncherView {
+    private func makeLauncherView(
+        in window: NSWindow,
+        selection: CapturedSelection
+    ) -> LauncherView {
         let viewModel = LauncherViewModel(sources: [
             // The result comes first, as in Raycast: an expression rarely
             // matches a window or an application, and Return copies it.
@@ -281,6 +285,7 @@ class AppDelegate: NSObject, NSApplicationDelegate {
             UnitConversionSource(copyText: PasteboardWriter.copyText),
             // A quicklink the user named comes before partial matches, so that `gh` opens it.
             QuicklinkSource.makeDefault(store: quicklinkStore),
+            makeDictionarySource(selectedText: selection.text),
             Self.makeWindowSource([]),
             Self.makeApplicationSource(cachedApplications),
             Self.makeRepositorySource(repositoryLoader.cachedItems),
@@ -296,6 +301,7 @@ class AppDelegate: NSObject, NSApplicationDelegate {
             ),
             AddTaskSource(captureTask: { [weak self] in self?.captureTask(titled: $0) }),
         ])
+        viewModel.capturedSelection = selection
         launcherViewModel = viewModel
         return Self.makeLauncherView(viewModel: viewModel, window: window)
     }

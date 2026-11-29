@@ -94,6 +94,10 @@ final class LLMModelListLoader: ObservableObject {
             return "The server's answer is not a model list."
         case .streamError(let message):
             return message
+        case .missingModel, .invalidBaseURL:
+            // Listing needs no model name, and a base URL that is not http or
+            // https is rejected before the request, so these only pass through.
+            return providerError.localizedDescription
         case .other(let description):
             return description
         }

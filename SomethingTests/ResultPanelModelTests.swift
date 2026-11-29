@@ -151,4 +151,34 @@ final class ResultPanelModelTests: XCTestCase {
 
         XCTAssertNil(weakModel)
     }
+
+    func test_should_run_the_first_action_as_the_default_once_finished() async {
+        var receivedTitles: [String] = []
+        let actions = ["First", "Second"].map { title in
+            ResultAction(title: title, perform: { _ in receivedTitles.append(title) })
+        }
+        let model = ResultPanelModel(title: "T", actions: actions)
+        let controlled = AsyncThrowingStream<String, Error>.makeStream()
+        model.start(stream: controlled.stream)
+        controlled.continuation.yield("body")
+        controlled.continuation.finish()
+        await model.waitUntilDone()
+
+        let didRun = model.performDefaultAction()
+
+        XCTAssertTrue(didRun)
+        XCTAssertEqual(receivedTitles, ["First"])
+    }
+
+    func test_should_not_run_the_default_action_before_the_text_is_finished() {
+        var didPerform = false
+        let action = ResultAction(title: "Copy", perform: { _ in didPerform = true })
+        let model = ResultPanelModel(title: "T", actions: [action])
+        model.start(stream: AsyncThrowingStream<String, Error>.makeStream().stream)
+
+        let didRun = model.performDefaultAction()
+
+        XCTAssertFalse(didRun)
+        XCTAssertFalse(didPerform)
+    }
 }

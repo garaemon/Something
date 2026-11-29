@@ -65,6 +65,71 @@ final class LocalLLMProviderTests: XCTestCase {
         XCTAssertEqual(messages, [["role": "user", "content": "Fix this"]])
     }
 
+    func test_should_omit_reasoning_effort_by_default() async throws {
+        let box = RequestBox()
+        let doneLines = makeLines(["data: [DONE]"])
+        let provider = makeProvider { request in
+            box.request = request
+            return LLMHTTPResponse(statusCode: 200, lines: doneLines)
+        }
+
+        _ = try await collect(provider.streamCompletion(prompt: "hi"))
+
+        let bodyData = try XCTUnwrap(box.request?.httpBody)
+        let body = try XCTUnwrap(JSONSerialization.jsonObject(with: bodyData) as? [String: Any])
+        XCTAssertNil(body["reasoning_effort"])
+    }
+
+    func test_should_send_the_reasoning_effort() async throws {
+        let box = RequestBox()
+        let doneLines = makeLines(["data: [DONE]"])
+        let provider = LocalLLMProvider(
+            baseURL: baseURL,
+            modelName: "gemma",
+            reasoningEffort: .disabled,
+            transport: { request in
+                box.request = request
+                return LLMHTTPResponse(statusCode: 200, lines: doneLines)
+            }
+        )
+
+        _ = try await collect(provider.streamCompletion(prompt: "hi"))
+
+        let bodyData = try XCTUnwrap(box.request?.httpBody)
+        let body = try XCTUnwrap(JSONSerialization.jsonObject(with: bodyData) as? [String: Any])
+        XCTAssertEqual(body["reasoning_effort"] as? String, "none")
+    }
+
+    func test_should_report_a_missing_model_without_sending_a_request() async {
+        let box = RequestBox()
+        let provider = LocalLLMProvider(
+            baseURL: baseURL,
+            modelName: " ",
+            transport: { request in
+                box.request = request
+                return LLMHTTPResponse(statusCode: 200, lines: AsyncThrowingStream { $0.finish() })
+            }
+        )
+
+        await assertThrows(.missingModel, from: provider.streamCompletion(prompt: "hi"))
+        XCTAssertNil(box.request)
+    }
+
+    func test_should_describe_errors_for_the_result_panel() {
+        let error: Error = LLMProviderError.httpError(statusCode: 404, message: "model not found")
+
+        XCTAssertEqual(
+            error.localizedDescription,
+            "The language model server returned 404: model not found"
+        )
+    }
+
+    func test_should_fail_every_request_of_a_failing_provider() async {
+        let provider = FailingLLMProvider(error: .invalidBaseURL("nope"))
+
+        await assertThrows(.invalidBaseURL("nope"), from: provider.streamCompletion(prompt: "hi"))
+    }
+
     func test_should_report_http_error_with_the_server_message() async {
         let errorLines = makeLines([#"{"error":{"message":"model 'gemma' not found"}}"#])
         let provider = makeProvider { _ in LLMHTTPResponse(statusCode: 404, lines: errorLines) }
