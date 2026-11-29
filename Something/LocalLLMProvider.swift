@@ -11,6 +11,17 @@ struct LLMHTTPResponse {
 /// Tests inject a fake so that they never touch the network.
 typealias LLMLineTransport = @Sendable (URLRequest) async throws -> LLMHTTPResponse
 
+/// How long a reasoning model thinks before it answers, sent as the
+/// `reasoning_effort` of the request.
+enum LLMReasoningEffort: String {
+    /// Skips the thinking. A reasoning model such as gemma4 otherwise streams
+    /// its thinking for over 10 s before the first word of the answer.
+    case disabled = "none"
+    case low
+    case medium
+    case high
+}
+
 /// A client of the OpenAI-compatible chat endpoint that Ollama, LM Studio,
 /// and the llama.cpp server serve on localhost.
 struct LocalLLMProvider: LLMProvider {
@@ -20,17 +31,21 @@ struct LocalLLMProvider: LLMProvider {
 
     let baseURL: URL
     let modelName: String
+    /// Nil leaves the choice to the server.
+    let reasoningEffort: LLMReasoningEffort?
     let timeout: TimeInterval
     let transport: LLMLineTransport
 
     init(
         baseURL: URL,
         modelName: String,
+        reasoningEffort: LLMReasoningEffort? = nil,
         timeout: TimeInterval = LocalLLMProvider.defaultTimeout,
         transport: @escaping LLMLineTransport = LocalLLMProvider.sendWithURLSession
     ) {
         self.baseURL = baseURL
         self.modelName = modelName
+        self.reasoningEffort = reasoningEffort
         self.timeout = timeout
         self.transport = transport
     }
@@ -188,11 +203,15 @@ struct LocalLLMProvider: LLMProvider {
         request.timeoutInterval = timeout
         request.setValue("application/json", forHTTPHeaderField: "Content-Type")
         request.setValue("text/event-stream", forHTTPHeaderField: "Accept")
-        let body: [String: Any] = [
+        let baseBody: [String: Any] = [
             "model": modelName,
             "stream": true,
             "messages": [["role": "user", "content": prompt]],
         ]
+        let body = baseBody.merging(
+            reasoningEffort.map { ["reasoning_effort": $0.rawValue] } ?? [:],
+            uniquingKeysWith: { _, added in added }
+        )
         request.httpBody = try JSONSerialization.data(withJSONObject: body)
         return request
     }
