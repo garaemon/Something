@@ -128,8 +128,13 @@ struct LauncherView: View {
     // Keep the window open when no action runs, such as on an empty list or
     // a row without actions, so the user can keep typing.
     // An action that opens the result panel, such as an AI command, keeps the
-    // launcher open so that the panel stays visible.
+    // launcher open so that the panel stays visible. Return in the panel runs
+    // its default action, such as copying a translation, and then closes.
     private func activateAndDismiss() {
+        if let resultPanel = viewModel.resultPanel {
+            if resultPanel.performDefaultAction() { dismiss() }
+            return
+        }
         guard viewModel.activateSelection(), viewModel.resultPanel == nil else { return }
         dismiss()
     }

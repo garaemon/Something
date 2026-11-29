@@ -30,7 +30,8 @@ struct ResultAction: Identifiable {
 }
 
 /// State of one result panel: a title, the text of an async stream as it
-/// arrives, and the footer actions. Later AI commands stream into it.
+/// arrives, and the footer actions. AI commands, such as the dictionary,
+/// stream into it.
 @MainActor
 final class ResultPanelModel: ObservableObject {
     @Published private(set) var state = ResultPanelState.idle
@@ -70,6 +71,18 @@ final class ResultPanelModel: ObservableObject {
     func perform(_ action: ResultAction) {
         guard let text = state.text else { return }
         action.perform(text)
+    }
+
+    /// Runs the first action, the default one, with the finished text, as
+    /// Return does. Does nothing while the text still streams, so that an
+    /// action never reads half an answer.
+    ///
+    /// - Returns: Whether an action ran.
+    @discardableResult
+    func performDefaultAction() -> Bool {
+        guard case .finished(let text) = state, let action = actions.first else { return false }
+        action.perform(text)
+        return true
     }
 
     /// Returns after the stream task ends, including after a cancel. For tests.
