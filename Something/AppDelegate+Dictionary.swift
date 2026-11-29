@@ -25,21 +25,27 @@ extension AppDelegate {
         logger.info("Dictionary lookup: \(word, privacy: .public)")
         logger.info("Base URL \(baseURL, privacy: .public), model \(modelName, privacy: .public)")
         let lookup = DictionaryLookup(
-            provider: makeLLMProvider(),
+            provider: makeDictionaryLLMProvider(),
             copyText: PasteboardWriter.copyText,
             openURL: { NSWorkspace.shared.open($0) }
         )
         lookup.show(word: word, in: launcherViewModel)
     }
 
-    // Read on every lookup, so that a change in the settings applies to the
-    // next one.
-    private func makeLLMProvider() -> any LLMProvider {
+    /// The language model of the settings, read on every lookup so that a
+    /// change applies to the next one. The model skips its thinking, because
+    /// a dictionary entry needs no reasoning and the translation on the first
+    /// line should appear at once.
+    func makeDictionaryLLMProvider() -> any LLMProvider {
         guard let baseURL = URL(string: settings.llmBaseURL), baseURL.scheme != nil else {
             let baseURLText = settings.llmBaseURL
             LLMLog.logger.error("The base URL is not a URL: \(baseURLText, privacy: .public)")
             return FailingLLMProvider(error: .invalidBaseURL(baseURLText))
         }
-        return LocalLLMProvider(baseURL: baseURL, modelName: settings.llmModelName)
+        return LocalLLMProvider(
+            baseURL: baseURL,
+            modelName: settings.llmModelName,
+            reasoningEffort: .disabled
+        )
     }
 }

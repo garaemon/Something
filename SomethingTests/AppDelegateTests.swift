@@ -176,6 +176,14 @@ final class AppDelegateTests: XCTestCase {
         )
     }
 
+    func test_should_skip_the_thinking_of_the_dictionary_model() throws {
+        let appDelegate = makeAppDelegate()
+
+        let provider = try XCTUnwrap(appDelegate.makeDictionaryLLMProvider() as? LocalLLMProvider)
+
+        XCTAssertEqual(provider.reasoningEffort, .disabled)
+    }
+
     func test_should_show_listed_windows_in_open_launcher() throws {
         let appDelegate = makeAppDelegate()
         appDelegate.windowCatalog = WindowCatalog(loadWindows: { [makeWindow("Safari", "GitHub")] })
