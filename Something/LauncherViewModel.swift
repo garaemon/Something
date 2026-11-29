@@ -25,6 +25,10 @@ final class LauncherViewModel: ObservableObject {
     /// opened. Later commands, such as paste back, read it.
     var capturedSelection = CapturedSelection.empty
 
+    /// Pastes text into an application, replacing its selection. AppDelegate
+    /// sets it to close the launcher and paste; the default does nothing.
+    var pasteText: (String, SourceApplication?) -> Void = { _, _ in }
+
     /// The query that narrows the action list. Empty each time the list opens.
     @Published var actionQuery = "" {
         didSet {
@@ -162,6 +166,19 @@ final class LauncherViewModel: ObservableObject {
         let panel = ResultPanelModel(title: title, actions: actions)
         panel.start(stream: stream)
         resultPanel = panel
+    }
+
+    /// A "Paste" footer action for a result panel. It replaces the captured
+    /// selection with the panel's text in the application that was in front
+    /// before the launcher opened.
+    func makePasteAction() -> ResultAction {
+        ResultAction(
+            title: "Paste",
+            perform: { [weak self] text in
+                guard let self else { return }
+                self.pasteText(text, self.capturedSelection.sourceApplication)
+            }
+        )
     }
 
     /// Stops the stream of the result panel and brings the candidate list

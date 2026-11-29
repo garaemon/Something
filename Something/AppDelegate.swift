@@ -303,6 +303,7 @@ class AppDelegate: NSObject, NSApplicationDelegate {
         ])
         viewModel.capturedSelection = selection
         launcherViewModel = viewModel
+        viewModel.pasteText = { [weak self] in self?.pasteBack($0, into: $1) }
         return Self.makeLauncherView(viewModel: viewModel, window: window)
     }
 

@@ -125,4 +125,38 @@ final class LauncherViewModelResultTests: XCTestCase {
 
         XCTAssertTrue(capturedTitles.isEmpty)
     }
+
+    func test_should_paste_into_the_captured_application_from_the_paste_action() {
+        let safari = SourceApplication(
+            processIdentifier: 100, bundleIdentifier: "com.apple.Safari", name: "Safari")
+        let viewModel = makeViewModel()
+        viewModel.capturedSelection = CapturedSelection(sourceApplication: safari, text: "teh")
+        var pastes: [(String, SourceApplication?)] = []
+        viewModel.pasteText = { pastes.append(($0, $1)) }
+
+        viewModel.makePasteAction().perform("the")
+
+        XCTAssertEqual(pastes.map(\.0), ["the"])
+        XCTAssertEqual(pastes.map(\.1), [safari])
+    }
+
+    func test_should_title_the_paste_action_paste() {
+        XCTAssertEqual(makeViewModel().makePasteAction().title, "Paste")
+    }
+
+    func test_should_run_the_paste_action_with_the_finished_text() async {
+        let viewModel = makeViewModel()
+        var pastedTexts: [String] = []
+        viewModel.pasteText = { text, _ in pastedTexts.append(text) }
+        let pasteAction = viewModel.makePasteAction()
+        viewModel.showResult(
+            title: "T", stream: AsyncThrowingStream { $0.yield("done"); $0.finish() },
+            actions: [pasteAction])
+        let panel = viewModel.resultPanel
+        await panel?.waitUntilDone()
+
+        panel?.perform(pasteAction)
+
+        XCTAssertEqual(pastedTexts, ["done"])
+    }
 }
