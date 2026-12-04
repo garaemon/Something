@@ -181,4 +181,17 @@ final class ResultPanelModelTests: XCTestCase {
         XCTAssertFalse(didRun)
         XCTAssertFalse(didPerform)
     }
+
+    func test_should_show_the_built_in_copy_without_a_copy_action() {
+        let panel = ResultPanelModel(title: "t", actions: [ResultAction(title: "Paste", perform: { _ in })])
+
+        XCTAssertTrue(panel.showsBuiltInCopy)
+    }
+
+    func test_should_hide_the_built_in_copy_when_an_action_copies() {
+        let copyAction = ResultAction(title: "Copy Text", replacesBuiltInCopy: true, perform: { _ in })
+        let panel = ResultPanelModel(title: "t", actions: [copyAction])
+
+        XCTAssertFalse(panel.showsBuiltInCopy)
+    }
 }

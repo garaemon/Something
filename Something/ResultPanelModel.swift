@@ -23,8 +23,14 @@ enum ResultPanelState: Equatable {
 
 /// A button in the footer of a result panel.
 struct ResultAction: Identifiable {
+    static let copyTitle = "Copy"
+    static let pasteTitle = "Paste"
+
     let id = UUID()
     let title: String
+    /// Whether the action takes the place of the panel's own Copy button,
+    /// so that the footer never shows two Copy buttons.
+    var replacesBuiltInCopy = false
     /// Receives the text that the panel shows.
     let perform: (String) -> Void
 }
@@ -39,6 +45,12 @@ final class ResultPanelModel: ObservableObject {
     let title: String
     let actions: [ResultAction]
     private var streamTask: Task<Void, Never>?
+
+    /// Whether the footer shows its own Copy button, which copies the text
+    /// as it is. False when an action already copies.
+    var showsBuiltInCopy: Bool {
+        !actions.contains { $0.replacesBuiltInCopy }
+    }
 
     init(title: String, actions: [ResultAction]) {
         self.title = title
