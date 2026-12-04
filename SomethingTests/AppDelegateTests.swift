@@ -176,10 +176,10 @@ final class AppDelegateTests: XCTestCase {
         )
     }
 
-    func test_should_skip_the_thinking_of_the_dictionary_model() throws {
+    func test_should_skip_the_thinking_of_the_language_model() throws {
         let appDelegate = makeAppDelegate()
 
-        let provider = try XCTUnwrap(appDelegate.makeDictionaryLLMProvider() as? LocalLLMProvider)
+        let provider = try XCTUnwrap(appDelegate.makeNonThinkingLLMProvider() as? LocalLLMProvider)
 
         XCTAssertEqual(provider.reasoningEffort, .disabled)
     }
