@@ -30,16 +30,25 @@ enum AICommandResultAction: Equatable {
     }
 }
 
-/// The prompt of an AI command, with `{text}` where the input goes.
+/// The prompt of an AI command, with `{text}` where the input goes and
+/// `{targetLanguage}` where the language to translate the input into goes.
 struct AIPromptTemplate: Equatable {
     static let textPlaceholder = "{text}"
+    static let targetLanguagePlaceholder = "{targetLanguage}"
 
     let template: String
 
-    /// The prompt with `text`, trimmed, in place of the placeholder.
+    /// The prompt with `text`, trimmed, in place of `{text}`, and the name of
+    /// its target language, English for Japanese text and Japanese for any
+    /// other, in place of `{targetLanguage}`.
     func render(text: String) -> String {
         let trimmedText = text.trimmingCharacters(in: .whitespacesAndNewlines)
-        return template.replacingOccurrences(of: Self.textPlaceholder, with: trimmedText)
+        let targetLanguage = DictionaryLanguage.targetLanguage(for: trimmedText)
+        // The text goes in last, so that a placeholder typed in it stays as typed.
+        return
+            template
+            .replacingOccurrences(of: Self.targetLanguagePlaceholder, with: targetLanguage.name)
+            .replacingOccurrences(of: Self.textPlaceholder, with: trimmedText)
     }
 }
 
@@ -91,7 +100,29 @@ struct AICommand: Equatable {
         selectionActions: [.paste, .copy]
     )
 
-    static let builtInCommands = [proofreadEnglish]
+    static let translate = AICommand(
+        keyword: "translate",
+        title: "Translate",
+        symbolName: "character.bubble",
+        promptTemplate: AIPromptTemplate(
+            template: """
+                You are a translator between English and Japanese. Translate the \
+                text between the <text> tags into {targetLanguage}. Keep the \
+                meaning, the tone, and the formatting, such as line breaks, lists, \
+                and Markdown.
+                Answer with only the translation: no explanation, no quotes, no \
+                tags, and no preface.
+
+                <text>
+                {text}
+                </text>
+                """
+        ),
+        // Copy comes first, because a translation is mostly for reading.
+        selectionActions: [.copy, .paste]
+    )
+
+    static let builtInCommands = [proofreadEnglish, translate]
 }
 
 /// Fits the answer of a model into the place of the selection.
