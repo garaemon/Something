@@ -1,0 +1,16 @@
+# Sources that the changed-line coverage gate skips, one glob per line,
+# relative to the repository root. A glob's * also matches /.
+# List only code that the unit tests must not run, because it drives the real
+# system: the Accessibility API, event taps, the pasteboard, or other apps.
+Something/*+Live.swift
+Something/AppDelegate+ApplicationHotKey.swift
+Something/AppDelegate+Capture.swift
+Something/AppDelegate+OrgCapture.swift
+Something/AppDelegate+PasteBack.swift
+Something/CaptureLauncher.swift
+Something/CGKeyEventTapInstaller.swift
+Something/PasteboardWriter.swift
+Something/QuicklinkOpener.swift
+Something/SyntheticKeyPoster.swift
+Something/SystemSelectionCapture.swift
+Something/WindowRaiser.swift

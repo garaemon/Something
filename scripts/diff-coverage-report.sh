@@ -6,7 +6,8 @@ set -euo pipefail
 # uncovered changed lines. The working tree is what the result bundle was built
 # from, so its line numbers match. Untracked files do not count.
 # Only app sources under Something/ count, so that vendored code such as
-# ThirdParty/ stays out of the figure.
+# ThirdParty/ stays out of the figure, and the files that match a glob in
+# .coverage-ignore are left out and listed by name.
 # With [minimum percent], an integer from 0 to 100, the script exits with
 # status 3 after the report when the changed lines fall below it.
 # Usage:
@@ -31,7 +32,25 @@ cd "$(git rev-parse --show-toplevel)"
 repository_root="$PWD"
 merge_base=$(git merge-base "$base_ref" HEAD)
 covered_file_list=$(xcrun xccov view --archive --file-list "$result_bundle_path")
+ignored_path_globs=()
+if [[ -f .coverage-ignore ]]; then
+  while IFS= read -r glob_line; do
+    [[ -z "$glob_line" || "$glob_line" == \#* ]] && continue
+    ignored_path_globs+=("$glob_line")
+  done <.coverage-ignore
+fi
 
+is_ignored_path() {
+  local relative_path="$1"
+  local glob
+  # macOS Bash 3.2 treats an empty array as unset under set -u.
+  for glob in ${ignored_path_globs[@]+"${ignored_path_globs[@]}"}; do
+    # The glob is unquoted on purpose, so that it matches as a pattern.
+    # shellcheck disable=SC2053
+    [[ "$relative_path" == $glob ]] && return 0
+  done
+  return 1
+}
 
 # Prints "<path>\t<line>" for each line that the working tree adds or changes.
 list_changed_lines() {
@@ -86,17 +105,35 @@ summarize_file() {
     '
 }
 
+# Writes the summaries of the counted files to stdout, and the paths of the
+# ignored files to the file named by the argument.
 summarize_changed_files() {
+  local ignored_paths_output="$1"
   local changed_lines
   changed_lines=$(list_changed_lines)
   [[ -z "$changed_lines" ]] && return 0
   local relative_path
   cut -f1 <<<"$changed_lines" | sort -u | while IFS= read -r relative_path; do
+    if is_ignored_path "$relative_path"; then
+      echo "$relative_path" >>"$ignored_paths_output"
+      continue
+    fi
     local changed_lines_json
     changed_lines_json=$(awk -F'\t' -v path="$relative_path" \
       '$1 == path { print $2 }' <<<"$changed_lines" | jq -s -c '.')
     summarize_file "$relative_path" "$changed_lines_json"
   done
+}
+
+print_ignored_paths() {
+  local ignored_paths="$1"
+  [[ -z "$ignored_paths" ]] && return 0
+  echo
+  awk '
+    BEGIN { printf "Not counted (`.coverage-ignore`): " }
+    { printf "%s`%s`", (NR > 1 ? ", " : ""), $0 }
+    END { print "" }
+  ' <<<"$ignored_paths"
 }
 
 # Prints the verdict against the minimum, and returns the below-minimum status
@@ -154,9 +191,11 @@ print_report() {
 # Bash drops errexit inside command substitution, so the summaries go through a
 # file to let a failed git, xccov, or jq call stop the script.
 file_summaries_path=$(mktemp)
-trap 'rm -f "$file_summaries_path"' EXIT
-summarize_changed_files >"$file_summaries_path"
+ignored_paths_path=$(mktemp)
+trap 'rm -f "$file_summaries_path" "$ignored_paths_path"' EXIT
+summarize_changed_files "$ignored_paths_path" >"$file_summaries_path"
 file_summaries=$(cat "$file_summaries_path")
 print_report "$file_summaries"
+print_ignored_paths "$(cat "$ignored_paths_path")"
 # errexit ends the script with the status that the verdict returns.
 print_minimum_verdict "$file_summaries"
