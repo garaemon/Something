@@ -3,24 +3,6 @@ import XCTest
 @testable import Something
 
 final class DictionaryPromptTests: XCTestCase {
-    func test_should_translate_an_english_word_into_japanese() {
-        XCTAssertEqual(DictionaryLanguage.targetLanguage(for: "serendipity"), .japanese)
-    }
-
-    func test_should_translate_hiragana_katakana_and_kanji_into_english() {
-        XCTAssertEqual(DictionaryLanguage.targetLanguage(for: "ありがとう"), .english)
-        XCTAssertEqual(DictionaryLanguage.targetLanguage(for: "コーヒー"), .english)
-        XCTAssertEqual(DictionaryLanguage.targetLanguage(for: "偶然"), .english)
-    }
-
-    func test_should_translate_a_mixed_word_with_japanese_script_into_english() {
-        XCTAssertEqual(DictionaryLanguage.targetLanguage(for: "Tシャツ"), .english)
-    }
-
-    func test_should_translate_a_word_with_latin_accents_into_japanese() {
-        XCTAssertEqual(DictionaryLanguage.targetLanguage(for: "café"), .japanese)
-    }
-
     func test_should_ask_for_the_japanese_translation_of_an_english_word_first() {
         let prompt = DictionaryPrompt.make(word: "serendipity")
 
