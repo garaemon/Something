@@ -1,38 +1,5 @@
 import Foundation
 
-/// A language of the English-Japanese dictionary.
-enum DictionaryLanguage: Equatable {
-    case english
-    case japanese
-
-    var name: String {
-        switch self {
-        case .english: "English"
-        case .japanese: "Japanese"
-        }
-    }
-
-    /// The language to translate `word` into: English for a word with any
-    /// Japanese script (kana or kanji), Japanese for anything else.
-    static func targetLanguage(for word: String) -> DictionaryLanguage {
-        word.unicodeScalars.contains(where: isJapaneseScript) ? .english : .japanese
-    }
-
-    private static let japaneseScriptRanges: [ClosedRange<UInt32>] = [
-        0x3040...0x309F,  // Hiragana
-        0x30A0...0x30FF,  // Katakana
-        0x31F0...0x31FF,  // Katakana phonetic extensions
-        0x3400...0x4DBF,  // CJK unified ideographs extension A
-        0x4E00...0x9FFF,  // CJK unified ideographs
-        0xF900...0xFAFF,  // CJK compatibility ideographs
-        0xFF66...0xFF9F,  // Halfwidth katakana
-    ]
-
-    private static func isJapaneseScript(_ scalar: Unicode.Scalar) -> Bool {
-        japaneseScriptRanges.contains { $0.contains(scalar.value) }
-    }
-}
-
 /// The prompt of a dictionary lookup. The prompt fixes the order of the
 /// answer, so that the translation comes first, unlike a dictionary listing
 /// that ranks the Japanese-English entries low.
@@ -40,7 +7,7 @@ enum DictionaryPrompt {
     /// Asks for the translation on the first line, then the part of speech
     /// and a definition, examples, and similar words.
     static func make(word: String) -> String {
-        let targetLanguage = DictionaryLanguage.targetLanguage(for: word)
+        let targetLanguage = TranslationLanguage.targetLanguage(forWord: word)
         return """
             You are an English-Japanese dictionary. Look up the word or phrase \
             below and answer in plain text, without Markdown.

@@ -43,7 +43,7 @@ struct AIPromptTemplate: Equatable {
     /// other, in place of `{targetLanguage}`.
     func render(text: String) -> String {
         let trimmedText = text.trimmingCharacters(in: .whitespacesAndNewlines)
-        let targetLanguage = DictionaryLanguage.targetLanguage(for: trimmedText)
+        let targetLanguage = TranslationLanguage.targetLanguage(forWord: trimmedText)
         // The text goes in last, so that a placeholder typed in it stays as typed.
         return
             template
