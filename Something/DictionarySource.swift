@@ -19,7 +19,7 @@ struct DictionarySource: CandidateSource {
     func makeCandidates(matching query: String) -> [LauncherCandidate] {
         guard let typedWord = Self.extractWord(from: query) else { return [] }
         let isSelection = typedWord.isEmpty
-        let selectedWord = selectedText.map(Self.collapseWhitespace) ?? ""
+        let selectedWord = selectedText?.collapsingWhitespace() ?? ""
         let word = isSelection ? selectedWord : typedWord
         guard !word.isEmpty else { return [] }
         var actions = [LauncherAction(title: "Look Up", perform: { lookUp(word) })]
@@ -45,17 +45,6 @@ struct DictionarySource: CandidateSource {
     /// empty string for the prefix alone. Nil when the query does not start
     /// with the prefix.
     static func extractWord(from query: String) -> String? {
-        let words = query.split(
-            maxSplits: 1,
-            omittingEmptySubsequences: true,
-            whereSeparator: \.isWhitespace
-        )
-        guard let firstWord = words.first, firstWord.lowercased() == Self.prefix else { return nil }
-        return words.count > 1 ? collapseWhitespace(String(words[1])) : ""
-    }
-
-    // A selection can span lines, which the row and the prompt read as one.
-    private static func collapseWhitespace(_ text: String) -> String {
-        text.split(whereSeparator: \.isWhitespace).joined(separator: " ")
+        KeywordQuery.extractText(from: query, keyword: Self.prefix)
     }
 }
