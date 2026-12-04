@@ -176,6 +176,23 @@ final class AppDelegateTests: XCTestCase {
         )
     }
 
+    func test_should_offer_to_proofread_the_captured_selection() throws {
+        let appDelegate = makeAppDelegate()
+        appDelegate.captureSelection = {
+            CapturedSelection(sourceApplication: nil, text: "i has a pen")
+        }
+        addTeardownBlock { @MainActor in appDelegate.window?.close() }
+
+        appDelegate.openWindow()
+        let launcherViewModel = try XCTUnwrap(appDelegate.launcherViewModel)
+        launcherViewModel.query = "proof"
+
+        XCTAssertEqual(
+            launcherViewModel.selectedCandidate?.name,
+            "Proofread English: i has a pen"
+        )
+    }
+
     func test_should_skip_the_thinking_of_the_language_model() throws {
         let appDelegate = makeAppDelegate()
 

@@ -286,6 +286,7 @@ class AppDelegate: NSObject, NSApplicationDelegate {
             // A quicklink the user named comes before partial matches, so that `gh` opens it.
             QuicklinkSource.makeDefault(store: quicklinkStore),
             makeDictionarySource(selectedText: selection.text),
+            makeAICommandSource(selectedText: selection.text),
             Self.makeWindowSource([]),
             Self.makeApplicationSource(cachedApplications),
             Self.makeRepositorySource(repositoryLoader.cachedItems),
