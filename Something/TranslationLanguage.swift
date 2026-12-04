@@ -41,6 +41,7 @@ enum TranslationLanguage: Equatable {
     private static let japaneseCharacterWeight = 3
 
     private static let japaneseScriptRanges: [ClosedRange<UInt32>] = [
+        0x3005...0x3007,  // Iteration mark, closing mark, and ideographic zero
         0x3040...0x309F,  // Hiragana
         0x30A0...0x30FF,  // Katakana
         0x31F0...0x31FF,  // Katakana phonetic extensions
@@ -48,6 +49,7 @@ enum TranslationLanguage: Equatable {
         0x4E00...0x9FFF,  // CJK unified ideographs
         0xF900...0xFAFF,  // CJK compatibility ideographs
         0xFF66...0xFF9F,  // Halfwidth katakana
+        0x20000...0x3134F,  // CJK unified ideographs extensions B to G
     ]
 
     private static func isJapaneseScript(_ scalar: Unicode.Scalar) -> Bool {
