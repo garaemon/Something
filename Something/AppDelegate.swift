@@ -286,10 +286,12 @@ class AppDelegate: NSObject, NSApplicationDelegate {
             // A quicklink the user named comes before partial matches, so that `gh` opens it.
             QuicklinkSource.makeDefault(store: quicklinkStore),
             makeDictionarySource(selectedText: selection.text),
-            makeAICommandSource(selectedText: selection.text),
             Self.makeWindowSource([]),
             Self.makeApplicationSource(cachedApplications),
             Self.makeRepositorySource(repositoryLoader.cachedItems),
+            // The title match takes partial words, such as `e`, which would
+            // push windows and applications down if the rows came first.
+            makeAICommandSource(selectedText: selection.text),
             // The commands match only their own names, so they would sit
             // below up to 50 file rows if they came after the files.
             SettingsSource(openSettings: { [weak self] in self?.openSettings() }),

@@ -42,6 +42,7 @@ struct AICommandRunner {
         case .copy:
             return ResultAction(
                 title: action.title,
+                replacesBuiltInCopy: true,
                 perform: { copyText($0.trimmingCharacters(in: .whitespacesAndNewlines)) }
             )
         }

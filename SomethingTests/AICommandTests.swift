@@ -3,10 +3,10 @@ import XCTest
 @testable import Something
 
 final class AICommandTests: XCTestCase {
-    private var proofread: AICommand {
-        get throws {
-            try XCTUnwrap(AICommand.builtInCommands.first { $0.keyword == "proofread" })
-        }
+    private let proofread = AICommand.proofreadEnglish
+
+    func test_should_register_proofread_english_as_a_built_in_command() {
+        XCTAssertTrue(AICommand.builtInCommands.contains(.proofreadEnglish))
     }
 
     func test_should_put_the_trimmed_text_in_place_of_the_placeholder() {
@@ -15,27 +15,23 @@ final class AICommandTests: XCTestCase {
         XCTAssertEqual(template.render(text: "  i has a pen\n"), "Fix this:\ni has a pen\nThanks")
     }
 
-    func test_should_list_proofread_english_as_a_built_in_command() throws {
-        XCTAssertEqual(try proofread.title, "Proofread English")
-    }
-
-    func test_should_ask_for_only_the_improved_text() throws {
-        let prompt = try proofread.promptTemplate.render(text: "i has a pen")
+    func test_should_ask_for_only_the_improved_text() {
+        let prompt = proofread.promptTemplate.render(text: "i has a pen")
 
         XCTAssertTrue(prompt.contains("only the improved text"))
         XCTAssertTrue(prompt.contains("i has a pen"))
     }
 
-    func test_should_paste_a_proofread_selection_by_default() throws {
-        let actions = try proofread.makeResultActions(for: .selection("i has a pen"))
+    func test_should_only_copy_proofread_typed_text() {
+        let actions = proofread.makeResultActions(for: .typed("i has a pen"))
 
-        XCTAssertEqual(actions.first, .paste)
+        XCTAssertEqual(actions, [.copy])
     }
 
-    func test_should_copy_proofread_typed_text_by_default() throws {
-        let actions = try proofread.makeResultActions(for: .typed("i has a pen"))
+    func test_should_paste_by_default_then_copy_for_a_proofread_selection() {
+        let actions = proofread.makeResultActions(for: .selection("i has a pen"))
 
-        XCTAssertEqual(actions, [.copy, .paste])
+        XCTAssertEqual(actions, [.paste, .copy])
     }
 
     func test_should_keep_the_whitespace_around_the_selection() {
@@ -136,6 +132,31 @@ final class AICommandSourceTests: XCTestCase {
         XCTAssertEqual(records, [RunRecord(keyword: "proofread", input: .typed("i has a pen"))])
     }
 
+    func test_should_narrow_to_the_selection_when_the_query_matches_the_title() {
+        var records: [RunRecord] = []
+        let source = makeSource(
+            selectedText: "i has a pen",
+            runCommand: { records.append(RunRecord(keyword: $0.keyword, input: $1)) }
+        )
+
+        source.makeCandidates(matching: "proofread eng").first?.defaultAction?.perform()
+
+        XCTAssertEqual(records, [RunRecord(keyword: "proofread", input: .selection("i has a pen"))])
+    }
+
+    func test_should_match_a_keyword_with_uppercase_letters() {
+        let command = AICommand(
+            keyword: "fixUp",
+            title: "Fix",
+            symbolName: "wand.and.stars",
+            promptTemplate: AIPromptTemplate(template: "{text}"),
+            selectionActions: [.paste]
+        )
+        let source = AICommandSource(commands: [command], selectedText: nil, runCommand: { _, _ in })
+
+        XCTAssertEqual(source.makeCandidates(matching: "fixup text").map(\.name), ["Fix: text"])
+    }
+
     func test_should_not_run_the_command_while_listing() {
         var runCount = 0
         let source = makeSource(selectedText: "i has a pen", runCommand: { _, _ in runCount += 1 })
@@ -148,15 +169,11 @@ final class AICommandSourceTests: XCTestCase {
 
 @MainActor
 final class AICommandRunnerTests: XCTestCase {
-    private var proofread: AICommand {
-        get throws {
-            try XCTUnwrap(AICommand.builtInCommands.first { $0.keyword == "proofread" })
-        }
-    }
+    private let proofread = AICommand.proofreadEnglish
 
-    func test_should_send_the_prompt_of_the_command() throws {
+    func test_should_send_the_prompt_of_the_command() {
         let provider = FakeLLMProvider(chunks: [])
-        let command = try proofread
+        let command = proofread
 
         AICommandRunner(provider: provider, copyText: { _ in })
             .run(command, input: .selection("i has a pen"), in: LauncherViewModel(sources: []))
@@ -164,21 +181,21 @@ final class AICommandRunnerTests: XCTestCase {
         XCTAssertEqual(provider.prompts, [command.promptTemplate.render(text: "i has a pen")])
     }
 
-    func test_should_stream_the_answer_into_a_panel_titled_by_the_command() async throws {
+    func test_should_stream_the_answer_into_a_panel_titled_by_the_command() async {
         let viewModel = LauncherViewModel(sources: [])
         let runner = AICommandRunner(
             provider: FakeLLMProvider(chunks: ["I have ", "a pen."]),
             copyText: { _ in }
         )
 
-        runner.run(try proofread, input: .selection("i has a pen"), in: viewModel)
+        runner.run(proofread, input: .selection("i has a pen"), in: viewModel)
         await viewModel.resultPanel?.waitUntilDone()
 
         XCTAssertEqual(viewModel.resultPanel?.title, "Proofread English")
         XCTAssertEqual(viewModel.resultPanel?.state, .finished("I have a pen."))
     }
 
-    func test_should_paste_the_answer_with_the_whitespace_of_the_selection() async throws {
+    func test_should_paste_the_answer_with_the_whitespace_of_the_selection() async {
         var pastedTexts: [String] = []
         let viewModel = LauncherViewModel(sources: [])
         viewModel.pasteText = { text, _ in pastedTexts.append(text) }
@@ -187,14 +204,23 @@ final class AICommandRunnerTests: XCTestCase {
             copyText: { _ in }
         )
 
-        runner.run(try proofread, input: .selection("i has a pen\n\n"), in: viewModel)
+        runner.run(proofread, input: .selection("i has a pen\n\n"), in: viewModel)
         await viewModel.resultPanel?.waitUntilDone()
         _ = viewModel.resultPanel?.performDefaultAction()
 
         XCTAssertEqual(pastedTexts, ["I have a pen.\n\n"])
     }
 
-    func test_should_copy_the_trimmed_answer_for_typed_text() async throws {
+    func test_should_replace_the_built_in_copy_of_the_panel() {
+        let viewModel = LauncherViewModel(sources: [])
+        let runner = AICommandRunner(provider: FakeLLMProvider(chunks: []), copyText: { _ in })
+
+        runner.run(proofread, input: .selection("i has a pen"), in: viewModel)
+
+        XCTAssertEqual(viewModel.resultPanel?.showsBuiltInCopy, false)
+    }
+
+    func test_should_copy_the_trimmed_answer_for_typed_text() async {
         var copiedTexts: [String] = []
         let viewModel = LauncherViewModel(sources: [])
         let runner = AICommandRunner(
@@ -202,7 +228,7 @@ final class AICommandRunnerTests: XCTestCase {
             copyText: { copiedTexts.append($0) }
         )
 
-        runner.run(try proofread, input: .typed("i has a pen"), in: viewModel)
+        runner.run(proofread, input: .typed("i has a pen"), in: viewModel)
         await viewModel.resultPanel?.waitUntilDone()
         _ = viewModel.resultPanel?.performDefaultAction()
 

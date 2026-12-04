@@ -24,8 +24,8 @@ enum AICommandResultAction: Equatable {
 
     var title: String {
         switch self {
-        case .paste: "Paste"
-        case .copy: "Copy"
+        case .paste: ResultAction.pasteTitle
+        case .copy: ResultAction.copyTitle
         }
     }
 }
@@ -58,14 +58,15 @@ struct AICommand: Equatable {
     /// which Return runs once the answer is complete.
     let selectionActions: [AICommandResultAction]
 
-    /// The footer actions for `input`. Typed text has no selection to
-    /// replace, so Copy comes first for it.
+    /// The footer actions for `input`. Typed text gets Copy alone, which
+    /// runs on Return: a selection captured before the launcher opened is
+    /// unrelated to the typed text, and Paste would overwrite it.
     func makeResultActions(for input: AICommandInput) -> [AICommandResultAction] {
         switch input {
         case .selection:
             return selectionActions
         case .typed:
-            return [.copy] + selectionActions.filter { $0 != .copy }
+            return [.copy]
         }
     }
 

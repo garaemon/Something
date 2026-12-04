@@ -22,19 +22,23 @@ struct AICommandSource: CandidateSource {
         }
     }
 
-    /// The text after the keyword when the query starts with the keyword,
-    /// otherwise the selection when the query matches the command title.
+    /// The selection when the query matches the command title, otherwise
+    /// the text after the keyword when the query starts with the keyword.
+    /// The title wins, so that `proofread eng` narrows to the command instead
+    /// of proofreading "eng".
     private func findInput(of command: AICommand, matching query: String) -> AICommandInput? {
-        if let typedText = Self.extractTypedText(from: query, keyword: command.keyword) {
-            return .typed(typedText)
+        if let selectedText, matchesTitle(of: command, selectedText: selectedText, query: query) {
+            return .selection(selectedText)
         }
-        guard let selectedText,
-            !selectedText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
-            !query.trimmingCharacters(in: .whitespaces).isEmpty,
-            !ApplicationMatcher.filterItems([command.title], matching: query, name: { $0 })
-                .isEmpty
-        else { return nil }
-        return .selection(selectedText)
+        return Self.extractTypedText(from: query, keyword: command.keyword).map { .typed($0) }
+    }
+
+    private func matchesTitle(of command: AICommand, selectedText: String, query: String) -> Bool {
+        guard !selectedText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
+            !query.trimmingCharacters(in: .whitespaces).isEmpty
+        else { return false }
+        return !ApplicationMatcher.filterItems([command.title], matching: query, name: { $0 })
+            .isEmpty
     }
 
     private func makeCandidate(_ command: AICommand, input: AICommandInput) -> LauncherCandidate {
@@ -52,19 +56,14 @@ struct AICommandSource: CandidateSource {
     /// The words after `keyword` when the first query word equals it in any
     /// case. Nil without the keyword or without text after it.
     static func extractTypedText(from query: String, keyword: String) -> String? {
-        let words = query.split(
-            maxSplits: 1,
-            omittingEmptySubsequences: true,
-            whereSeparator: \.isWhitespace
-        )
-        guard words.count == 2, words[0].lowercased() == keyword else { return nil }
-        let typedText = words[1].trimmingCharacters(in: .whitespaces)
-        return typedText.isEmpty ? nil : typedText
+        guard let typedText = KeywordQuery.extractText(from: query, keyword: keyword),
+            !typedText.isEmpty
+        else { return nil }
+        return typedText
     }
 
-    // A row has one line, and a selection can span many.
     private static func makePreview(of text: String) -> String {
-        let oneLineText = text.split(whereSeparator: \.isWhitespace).joined(separator: " ")
+        let oneLineText = text.collapsingWhitespace()
         guard oneLineText.count > maximumPreviewLength else { return oneLineText }
         return oneLineText.prefix(maximumPreviewLength) + "…"
     }
