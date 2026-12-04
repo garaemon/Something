@@ -257,8 +257,10 @@ private struct ResultPanelView: View {
                 Button(action.title) { panel.perform(action) }
                     .disabled(panel.state.text == nil)
             }
-            Button("Copy") { copyText(panel.state.text ?? "") }
-                .disabled(panel.state.text == nil)
+            if panel.showsBuiltInCopy {
+                Button(ResultAction.copyTitle) { copyText(panel.state.text ?? "") }
+                    .disabled(panel.state.text == nil)
+            }
             Button("Back (Esc)", action: closePanel)
         }
         .padding(8)

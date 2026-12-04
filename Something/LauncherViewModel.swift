@@ -173,7 +173,7 @@ final class LauncherViewModel: ObservableObject {
     /// before the launcher opened.
     func makePasteAction() -> ResultAction {
         ResultAction(
-            title: "Paste",
+            title: ResultAction.pasteTitle,
             perform: { [weak self] text in
                 guard let self else { return }
                 self.pasteText(text, self.capturedSelection.sourceApplication)

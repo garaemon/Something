@@ -289,6 +289,9 @@ class AppDelegate: NSObject, NSApplicationDelegate {
             Self.makeWindowSource([]),
             Self.makeApplicationSource(cachedApplications),
             Self.makeRepositorySource(repositoryLoader.cachedItems),
+            // The title match takes partial words, such as `e`, which would
+            // push windows and applications down if the rows came first.
+            makeAICommandSource(selectedText: selection.text),
             // The commands match only their own names, so they would sit
             // below up to 50 file rows if they came after the files.
             SettingsSource(openSettings: { [weak self] in self?.openSettings() }),

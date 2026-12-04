@@ -60,6 +60,7 @@ enum LauncherCandidateKind: CaseIterable {
     case capture
     case task
     case dictionary
+    case aiCommand
 
     /// The short text of the badge, such as "Window".
     var label: String {
@@ -77,6 +78,7 @@ enum LauncherCandidateKind: CaseIterable {
         case .capture: "Capture"
         case .task: "Task"
         case .dictionary: "Dict"
+        case .aiCommand: "AI"
         }
     }
 
@@ -97,6 +99,7 @@ enum LauncherCandidateKind: CaseIterable {
         case .capture: "camera.viewfinder"
         case .task: "checklist"
         case .dictionary: "book"
+        case .aiCommand: "sparkles"
         }
     }
 }
