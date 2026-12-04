@@ -60,6 +60,7 @@ The changed lines of the files that match a glob in `.coverage-ignore` do not co
 List only code that the unit tests must not run, such as `+Live.swift` files and the `AppDelegate` extensions that drive the real system.
 
 CI posts the same report, with the changed lines measured against the base branch, as a sticky comment on each pull request from this repository, and updates the comment on every push.
+CI fails a pull request whose changed lines fall below the `COVERAGE_MIN_PERCENT` that `.github/workflows/xcode-build.yml` sets, after it posts the report.
 
 Format the app sources with swift-format (`.swift-format`):
 ```bash

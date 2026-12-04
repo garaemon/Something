@@ -54,6 +54,8 @@ jobs:
     env:
       # The token of a pull request from a fork cannot write comments.
       CAN_COMMENT_ON_PULL_REQUEST: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository }}
+      # Only a pull request has changed lines to check against the minimum.
+      COVERAGE_MIN_PERCENT: ${{ github.event_name == 'pull_request' && '80' || '' }}
 
     steps:
     - name: Checkout code
@@ -76,12 +78,22 @@ jobs:
     - name: Run unit tests
       run: mise run test
 
+    # A report below the minimum passes this step, so that the comment still
+    # shows the uncovered lines. The last step fails the job afterward.
     - name: Report code coverage
+      id: coverage
       env:
         COVERAGE_BASE_REF: ${{ github.event_name == 'pull_request' && format('origin/{0}', github.base_ref) || '' }}
       run: |
-        mise run coverage > coverage.md
+        # scripts/coverage-report.sh exits with this status below the minimum.
+        below_minimum_status=3
+        coverage_status=0
+        mise run coverage > coverage.md || coverage_status=$?
         cat coverage.md >> "$GITHUB_STEP_SUMMARY"
+        if [[ "$coverage_status" -ne 0 && "$coverage_status" -ne "$below_minimum_status" ]]; then
+          exit "$coverage_status"
+        fi
+        echo "below-minimum=$([[ "$coverage_status" -eq "$below_minimum_status" ]] && echo true || echo false)" >> "$GITHUB_OUTPUT"
 
     - name: Post code coverage to the pull request
       if: env.CAN_COMMENT_ON_PULL_REQUEST == 'true'
@@ -101,3 +113,11 @@ jobs:
 
           Coverage is unavailable because a step of the build job failed.
           See the [workflow run](${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}).
+
+    # Keep this step after the "unavailable" step, whose failure() condition
+    # would otherwise replace the report of the uncovered lines.
+    - name: Require the minimum coverage of the changed lines
+      if: steps.coverage.outputs.below-minimum == 'true'
+      run: |
+        echo "::error::The changed lines are below the minimum coverage of ${COVERAGE_MIN_PERCENT}%. See the coverage report, or add a file that the unit tests must not run to .coverage-ignore."
+        exit 1
