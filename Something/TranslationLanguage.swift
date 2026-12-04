@@ -19,21 +19,26 @@ enum TranslationLanguage: Equatable {
     }
 
     /// The language to translate a sentence or a paragraph into: English
-    /// when Japanese script outweighs Latin letters, Japanese otherwise.
+    /// when Japanese script outweighs the letters of other scripts, such as
+    /// Latin, Japanese otherwise.
     ///
-    /// A whole text can mix both scripts, such as an English sentence with a
+    /// A whole text can mix scripts, such as an English sentence with a
     /// Japanese name, so the more common script wins instead of any kana or
-    /// kanji. One kana or kanji counts as `japaneseCharacterWeight` letters,
-    /// because a Japanese word takes fewer characters than an English one.
+    /// kanji.
     static func targetLanguage(forText text: String) -> TranslationLanguage {
         let japaneseCount = text.unicodeScalars.filter(isJapaneseScript).count
-        let latinLetterCount = text.unicodeScalars.filter {
+        let otherScriptLetterCount = text.unicodeScalars.filter {
             !isJapaneseScript($0) && $0.properties.isAlphabetic
         }.count
-        return japaneseCount * japaneseCharacterWeight > latinLetterCount ? .english : .japanese
+        let weightedJapaneseCount = japaneseCount * japaneseCharacterWeight
+        return weightedJapaneseCount > otherScriptLetterCount ? .english : .japanese
     }
 
-    static let japaneseCharacterWeight = 3
+    /// The number of letters of another script that one kana or kanji counts
+    /// as. A Japanese word takes fewer characters than its English
+    /// translation, so an unweighted count favors English in a Japanese
+    /// sentence with a few English terms.
+    private static let japaneseCharacterWeight = 3
 
     private static let japaneseScriptRanges: [ClosedRange<UInt32>] = [
         0x3040...0x309F,  // Hiragana
