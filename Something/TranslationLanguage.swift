@@ -18,6 +18,23 @@ enum TranslationLanguage: Equatable {
         word.unicodeScalars.contains(where: isJapaneseScript) ? .english : .japanese
     }
 
+    /// The language to translate a sentence or a paragraph into: English
+    /// when Japanese script outweighs Latin letters, Japanese otherwise.
+    ///
+    /// A whole text can mix both scripts, such as an English sentence with a
+    /// Japanese name, so the more common script wins instead of any kana or
+    /// kanji. One kana or kanji counts as `japaneseCharacterWeight` letters,
+    /// because a Japanese word takes fewer characters than an English one.
+    static func targetLanguage(forText text: String) -> TranslationLanguage {
+        let japaneseCount = text.unicodeScalars.filter(isJapaneseScript).count
+        let latinLetterCount = text.unicodeScalars.filter {
+            !isJapaneseScript($0) && $0.properties.isAlphabetic
+        }.count
+        return japaneseCount * japaneseCharacterWeight > latinLetterCount ? .english : .japanese
+    }
+
+    static let japaneseCharacterWeight = 3
+
     private static let japaneseScriptRanges: [ClosedRange<UInt32>] = [
         0x3040...0x309F,  // Hiragana
         0x30A0...0x30FF,  // Katakana

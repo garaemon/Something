@@ -9,6 +9,13 @@ final class AICommandTests: XCTestCase {
         XCTAssertTrue(AICommand.builtInCommands.contains(.proofreadEnglish))
     }
 
+    func test_should_keep_a_language_placeholder_typed_in_the_text() {
+        let prompt = AIPromptTemplate(template: "{targetLanguage}: {text}")
+            .render(text: "say {targetLanguage}")
+
+        XCTAssertEqual(prompt, "Japanese: say {targetLanguage}")
+    }
+
     func test_should_put_the_trimmed_text_in_place_of_the_placeholder() {
         let template = AIPromptTemplate(template: "Fix this:\n{text}\nThanks")
 

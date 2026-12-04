@@ -27,15 +27,21 @@ final class TranslateCommandTests: XCTestCase {
         XCTAssertTrue(prompt.contains("Good morning"))
     }
 
-    func test_should_keep_a_language_placeholder_typed_in_the_text() {
-        let prompt = AIPromptTemplate(template: "{targetLanguage}: {text}")
-            .render(text: "say {targetLanguage}")
-
-        XCTAssertEqual(prompt, "Japanese: say {targetLanguage}")
-    }
-
     func test_should_copy_a_translated_selection_by_default_then_paste() {
         XCTAssertEqual(translate.makeResultActions(for: .selection("Good morning")), [.copy, .paste])
+    }
+
+    func test_should_list_translate_for_the_text_after_the_keyword() {
+        let source = AICommandSource(
+            commands: AICommand.builtInCommands,
+            selectedText: nil,
+            runCommand: { _, _ in }
+        )
+
+        XCTAssertEqual(
+            source.makeCandidates(matching: "translate おはよう").map(\.name),
+            ["Translate: おはよう"]
+        )
     }
 
     func test_should_list_translate_for_the_selection() {
@@ -46,5 +52,23 @@ final class TranslateCommandTests: XCTestCase {
         )
 
         XCTAssertEqual(source.makeCandidates(matching: "trans").map(\.name), ["Translate: おはよう"])
+    }
+}
+
+final class TranslationLanguageTextTests: XCTestCase {
+    func test_should_translate_english_with_a_japanese_name_into_japanese() {
+        let text = "I visited 東京 last week and met many friends there."
+
+        XCTAssertEqual(TranslationLanguage.targetLanguage(forText: text), .japanese)
+    }
+
+    func test_should_translate_japanese_with_english_terms_into_english() {
+        let text = "今日はGitHub Actionsのworkflowを直した"
+
+        XCTAssertEqual(TranslationLanguage.targetLanguage(forText: text), .english)
+    }
+
+    func test_should_translate_text_without_letters_into_japanese() {
+        XCTAssertEqual(TranslationLanguage.targetLanguage(forText: "123 + 456"), .japanese)
     }
 }
