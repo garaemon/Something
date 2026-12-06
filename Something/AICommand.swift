@@ -38,6 +38,13 @@ struct AIPromptTemplate: Equatable {
 
     let template: String
 
+    /// `text` as a template when it holds `{text}`. Nil otherwise, because the
+    /// model would never see the input.
+    static func parse(_ text: String) -> AIPromptTemplate? {
+        guard text.contains(textPlaceholder) else { return nil }
+        return AIPromptTemplate(template: text)
+    }
+
     /// The prompt with `text`, trimmed, in place of `{text}`, and the name of
     /// its target language, English for mostly Japanese text and Japanese
     /// for any other, in place of `{targetLanguage}`.
@@ -53,7 +60,8 @@ struct AIPromptTemplate: Equatable {
 }
 
 /// The identity of a built-in AI command, which stays when the user renames
-/// its keyword. The raw value keys the keyword in the saved settings.
+/// its keyword. The raw value keys the keyword and the prompt in the saved
+/// settings.
 enum AICommandID: String, CaseIterable {
     case proofreadEnglish
     case translate
@@ -95,6 +103,18 @@ struct AICommand: Equatable {
             title: title,
             symbolName: symbolName,
             promptTemplate: promptTemplate,
+            selectionActions: selectionActions
+        )
+    }
+
+    /// The command that sends `newTemplate` to the model.
+    func replacingPromptTemplate(with newTemplate: AIPromptTemplate) -> AICommand {
+        AICommand(
+            id: id,
+            keyword: keyword,
+            title: title,
+            symbolName: symbolName,
+            promptTemplate: newTemplate,
             selectionActions: selectionActions
         )
     }

@@ -38,6 +38,7 @@ final class AppSettings: ObservableObject {
         static let llmBaseURL = "llmBaseURL"
         static let llmModelName = "llmModelName"
         static let aiCommandKeywords = "aiCommandKeywords"
+        static let aiCommandPrompts = "aiCommandPrompts"
     }
 
     /// Global hot keys and the commands they run.
@@ -103,6 +104,11 @@ final class AppSettings: ObservableObject {
     @Published var aiCommandKeywords: [AICommandID: String] {
         didSet { saveAICommandTexts(aiCommandKeywords, forKey: StorageKey.aiCommandKeywords) }
     }
+    /// The prompts that the user wrote for the AI commands. A command without
+    /// an entry, or with a prompt without `{text}`, keeps its built-in prompt.
+    @Published var aiCommandPrompts: [AICommandID: String] {
+        didSet { saveAICommandTexts(aiCommandPrompts, forKey: StorageKey.aiCommandPrompts) }
+    }
     /// True while the settings window waits for a new hot key. Every binding
     /// must be paused meanwhile, or Carbon takes the press before the window sees it.
     @Published var recordingBindingID: UUID?
@@ -144,6 +150,10 @@ final class AppSettings: ObservableObject {
             from: userDefaults,
             forKey: StorageKey.aiCommandKeywords
         )
+        aiCommandPrompts = Self.loadAICommandTexts(
+            from: userDefaults,
+            forKey: StorageKey.aiCommandPrompts
+        )
     }
 
     private static func loadHotKeyBindings(from userDefaults: UserDefaults) -> [HotKeyBinding] {
@@ -182,13 +192,18 @@ final class AppSettings: ObservableObject {
         userDefaults.set(textsByName, forKey: key)
     }
 
-    /// The built-in AI commands with the keywords that the user gave them.
+    /// The built-in AI commands with the keywords and the prompts that the
+    /// user gave them.
     var aiCommands: [AICommand] {
         AICommand.builtInCommands.map { builtInCommand in
             let keyword =
                 aiCommandKeywords[builtInCommand.id].flatMap(AICommand.parseKeyword)
                 ?? builtInCommand.keyword
+            let promptTemplate =
+                aiCommandPrompts[builtInCommand.id].flatMap(AIPromptTemplate.parse)
+                ?? builtInCommand.promptTemplate
             return builtInCommand.replacingKeyword(with: keyword)
+                .replacingPromptTemplate(with: promptTemplate)
         }
     }
 
@@ -273,5 +288,6 @@ final class AppSettings: ObservableObject {
         llmBaseURL = Self.defaultLLMBaseURL
         llmModelName = Self.defaultLLMModelName
         aiCommandKeywords = [:]
+        aiCommandPrompts = [:]
     }
 }

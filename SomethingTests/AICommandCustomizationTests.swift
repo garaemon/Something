@@ -19,6 +19,17 @@ final class AICommandCustomizationTests: XCTestCase {
         XCTAssertNil(AICommand.parseKeyword("to english"))
     }
 
+    func test_should_accept_a_prompt_with_the_text_placeholder() {
+        XCTAssertEqual(
+            AIPromptTemplate.parse("Fix: {text}"),
+            AIPromptTemplate(template: "Fix: {text}")
+        )
+    }
+
+    func test_should_reject_a_prompt_without_the_text_placeholder() {
+        XCTAssertNil(AIPromptTemplate.parse("Fix the text."))
+    }
+
     func test_should_find_the_commands_that_share_a_keyword_in_any_case() {
         let commands = [
             AICommand.proofreadEnglish.replacingKeyword(with: "go"),
@@ -104,6 +115,55 @@ final class AppSettingsAICommandCustomizationTests: XCTestCase {
         settings.aiCommandKeywords[.translate] = "two words"
 
         XCTAssertEqual(settings.aiCommands.map(\.keyword), ["proofread", "translate"])
+    }
+
+    func test_should_use_the_built_in_prompts_when_nothing_is_saved() {
+        let settings = AppSettings(userDefaults: makeUserDefaults())
+
+        XCTAssertEqual(
+            settings.aiCommands.map(\.promptTemplate),
+            AICommand.builtInCommands.map(\.promptTemplate)
+        )
+    }
+
+    func test_should_use_the_prompt_that_the_user_set() {
+        let settings = AppSettings(userDefaults: makeUserDefaults())
+
+        settings.aiCommandPrompts[.translate] = "Translate: {text}"
+
+        XCTAssertEqual(
+            settings.aiCommands.last?.promptTemplate,
+            AIPromptTemplate(template: "Translate: {text}")
+        )
+    }
+
+    func test_should_restore_a_saved_prompt() {
+        let userDefaults = makeUserDefaults()
+        AppSettings(userDefaults: userDefaults).aiCommandPrompts[.proofreadEnglish] = "Fix: {text}"
+
+        let restoredSettings = AppSettings(userDefaults: userDefaults)
+
+        XCTAssertEqual(
+            restoredSettings.aiCommands.first?.promptTemplate,
+            AIPromptTemplate(template: "Fix: {text}")
+        )
+    }
+
+    func test_should_fall_back_to_the_built_in_prompt_without_the_text_placeholder() {
+        let settings = AppSettings(userDefaults: makeUserDefaults())
+
+        settings.aiCommandPrompts[.translate] = "Translate it."
+
+        XCTAssertEqual(settings.aiCommands.last?.promptTemplate, AICommand.translate.promptTemplate)
+    }
+
+    func test_should_forget_the_prompts_on_restore_defaults() {
+        let settings = AppSettings(userDefaults: makeUserDefaults())
+        settings.aiCommandPrompts[.translate] = "Translate: {text}"
+
+        settings.resetToDefaults()
+
+        XCTAssertTrue(settings.aiCommandPrompts.isEmpty)
     }
 
     func test_should_keep_a_keyword_equal_to_the_built_in_one_while_typing() {
