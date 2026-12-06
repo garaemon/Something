@@ -11,10 +11,34 @@ struct SettingsView: View {
     /// Lists the models of the language model server for the model menu.
     let fetchLLMModelNames: LLMModelFetcher
     @State private var commandPickerGeneration = 0
+    /// The height of the whole form, measured after layout. It starts at the
+    /// screen limit so that the first frame of the window is not empty.
+    @State private var formHeight = Self.maximumHeight
 
     private static let previewSize: CGFloat = 160
 
+    /// The tallest the content may be: the visible part of the lowest screen
+    /// without the title bar. The window keeps its place across opens, so it
+    /// may sit on any screen, not only on the one that is main now.
+    private static var maximumHeight: CGFloat {
+        let visibleHeight = NSScreen.screens.map(\.visibleFrame.height).min() ?? 800
+        return visibleHeight - titleBarAllowance
+    }
+    private static let titleBarAllowance: CGFloat = 40
+
     var body: some View {
+        // The form is taller than a 13-inch screen, so a scroll view holds it.
+        // A scroll view has no height of its own and the window would shrink
+        // to its title bar, so the height is set from the measured form.
+        ScrollView(.vertical) {
+            form.onGeometryChange(for: CGFloat.self, of: \.size.height) { newHeight in
+                formHeight = newHeight
+            }
+        }
+        .frame(width: 560, height: min(formHeight, Self.maximumHeight))
+    }
+
+    private var form: some View {
         Form {
             Section("Launcher") {
                 LabeledContent("Repositories folder") {
@@ -89,7 +113,6 @@ struct SettingsView: View {
             }
         }
         .formStyle(.grouped)
-        .frame(width: 560)
         .fixedSize(horizontal: false, vertical: true)
     }
 
