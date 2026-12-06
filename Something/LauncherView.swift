@@ -214,7 +214,8 @@ private struct KindBadge: View {
     }
 }
 
-/// The result panel: a scrolling, selectable text with a footer of actions.
+/// The result panel: the quoted source text, if any, above a scrolling, selectable
+/// answer, with a footer of actions.
 private struct ResultPanelView: View {
     @ObservedObject var panel: ResultPanelModel
     let copyText: (String) -> Void
@@ -222,6 +223,10 @@ private struct ResultPanelView: View {
 
     var body: some View {
         VStack(spacing: 0) {
+            if let sourceText = panel.sourceText {
+                SourceTextView(text: sourceText)
+                Divider()
+            }
             ScrollView {
                 content
                     .frame(maxWidth: .infinity, alignment: .leading)
@@ -264,5 +269,28 @@ private struct ResultPanelView: View {
             Button("Back (Esc)", action: closePanel)
         }
         .padding(8)
+    }
+}
+
+/// The text that a result panel works on, quoted above the answer. A long
+/// selection is cut to a few lines, so that it leaves room for the answer;
+/// the tooltip shows all of it.
+private struct SourceTextView: View {
+    private static let maximumLineCount = 4
+
+    let text: String
+
+    var body: some View {
+        Text(text)
+            .lineLimit(Self.maximumLineCount)
+            .truncationMode(.tail)
+            .foregroundStyle(Color.secondary)
+            .help(text)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.leading, 8)
+            .overlay(alignment: .leading) {
+                Rectangle().fill(Color.secondary.opacity(0.4)).frame(width: 2)
+            }
+            .padding(12)
     }
 }

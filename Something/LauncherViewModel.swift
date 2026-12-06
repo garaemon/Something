@@ -158,12 +158,13 @@ final class LauncherViewModel: ObservableObject {
     /// at once and a failure in the panel. Replaces a panel that is open.
     func showResult(
         title: String,
+        sourceText: String? = nil,
         stream: AsyncThrowingStream<String, Error>,
         actions: [ResultAction]
     ) {
         resultPanel?.cancel()
         hideActions()
-        let panel = ResultPanelModel(title: title, actions: actions)
+        let panel = ResultPanelModel(title: title, sourceText: sourceText, actions: actions)
         panel.start(stream: stream)
         resultPanel = panel
     }

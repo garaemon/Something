@@ -17,6 +17,7 @@ struct AICommandRunner {
         }
         viewModel.showResult(
             title: command.title,
+            sourceText: input.panelSourceText,
             stream: provider.streamCompletion(prompt: prompt),
             actions: actions
         )

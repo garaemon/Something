@@ -240,6 +240,24 @@ final class AICommandRunnerTests: XCTestCase {
         XCTAssertEqual(pastedTexts, ["I have a pen.\n\n"])
     }
 
+    func test_should_show_the_trimmed_selection_above_the_answer() {
+        let viewModel = LauncherViewModel(sources: [])
+        let runner = AICommandRunner(provider: FakeLLMProvider(chunks: []), copyText: { _ in })
+
+        runner.run(proofread, input: .selection("  i has a pen\n"), in: viewModel)
+
+        XCTAssertEqual(viewModel.resultPanel?.sourceText, "i has a pen")
+    }
+
+    func test_should_not_repeat_typed_text_that_the_query_field_shows() {
+        let viewModel = LauncherViewModel(sources: [])
+        let runner = AICommandRunner(provider: FakeLLMProvider(chunks: []), copyText: { _ in })
+
+        runner.run(proofread, input: .typed("i has a pen"), in: viewModel)
+
+        XCTAssertNil(viewModel.resultPanel?.sourceText)
+    }
+
     func test_should_replace_the_built_in_copy_of_the_panel() {
         let viewModel = LauncherViewModel(sources: [])
         let runner = AICommandRunner(provider: FakeLLMProvider(chunks: []), copyText: { _ in })

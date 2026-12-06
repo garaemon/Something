@@ -43,6 +43,10 @@ final class ResultPanelModel: ObservableObject {
     @Published private(set) var state = ResultPanelState.idle
 
     let title: String
+    /// The text that the request works on, shown above the answer so that
+    /// the user can compare them. Nil when the caller shows the text
+    /// elsewhere, such as in the query field or the panel title.
+    let sourceText: String?
     let actions: [ResultAction]
     private var streamTask: Task<Void, Never>?
 
@@ -52,8 +56,9 @@ final class ResultPanelModel: ObservableObject {
         !actions.contains { $0.replacesBuiltInCopy }
     }
 
-    init(title: String, actions: [ResultAction]) {
+    init(title: String, sourceText: String? = nil, actions: [ResultAction]) {
         self.title = title
+        self.sourceText = sourceText
         self.actions = actions
     }
 
