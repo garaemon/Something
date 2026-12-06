@@ -43,7 +43,7 @@ struct AICommandSource: CandidateSource {
 
     private func makeCandidate(_ command: AICommand, input: AICommandInput) -> LauncherCandidate {
         LauncherCandidate(
-            id: LauncherCandidateID(sourceID: sourceID, item: command.keyword),
+            id: LauncherCandidateID(sourceID: sourceID, item: command.id.rawValue),
             name: "\(command.title): \(Self.makePreview(of: input.text))",
             icon: .systemSymbol(command.symbolName),
             kind: .aiCommand,

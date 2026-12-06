@@ -37,6 +37,7 @@ final class AppSettings: ObservableObject {
         static let mascotPlacementPreference = "mascotPlacementPreference"
         static let llmBaseURL = "llmBaseURL"
         static let llmModelName = "llmModelName"
+        static let aiCommandKeywords = "aiCommandKeywords"
     }
 
     /// Global hot keys and the commands they run.
@@ -96,6 +97,12 @@ final class AppSettings: ObservableObject {
     @Published var llmModelName: String {
         didSet { userDefaults.set(llmModelName, forKey: StorageKey.llmModelName) }
     }
+    /// The keywords that the user gave the AI commands, as typed. A command
+    /// without an entry, or with a keyword that is not one word, keeps its
+    /// built-in keyword.
+    @Published var aiCommandKeywords: [AICommandID: String] {
+        didSet { saveAICommandTexts(aiCommandKeywords, forKey: StorageKey.aiCommandKeywords) }
+    }
     /// True while the settings window waits for a new hot key. Every binding
     /// must be paused meanwhile, or Carbon takes the press before the window sees it.
     @Published var recordingBindingID: UUID?
@@ -133,6 +140,10 @@ final class AppSettings: ObservableObject {
         llmBaseURL = userDefaults.string(forKey: StorageKey.llmBaseURL) ?? Self.defaultLLMBaseURL
         llmModelName =
             userDefaults.string(forKey: StorageKey.llmModelName) ?? Self.defaultLLMModelName
+        aiCommandKeywords = Self.loadAICommandTexts(
+            from: userDefaults,
+            forKey: StorageKey.aiCommandKeywords
+        )
     }
 
     private static func loadHotKeyBindings(from userDefaults: UserDefaults) -> [HotKeyBinding] {
@@ -149,6 +160,36 @@ final class AppSettings: ObservableObject {
     private func saveHotKeyBindings() {
         guard let data = try? JSONEncoder().encode(hotKeyBindings) else { return }
         userDefaults.set(data, forKey: StorageKey.hotKeyBindings)
+    }
+
+    // Unknown command names, such as one a later version removed, are dropped.
+    private static func loadAICommandTexts(
+        from userDefaults: UserDefaults,
+        forKey key: String
+    ) -> [AICommandID: String] {
+        let savedTexts = userDefaults.dictionary(forKey: key) as? [String: String] ?? [:]
+        return Dictionary(
+            uniqueKeysWithValues: savedTexts.compactMap { name, text in
+                AICommandID(rawValue: name).map { ($0, text) }
+            }
+        )
+    }
+
+    private func saveAICommandTexts(_ texts: [AICommandID: String], forKey key: String) {
+        let textsByName = Dictionary(
+            uniqueKeysWithValues: texts.map { ($0.key.rawValue, $0.value) }
+        )
+        userDefaults.set(textsByName, forKey: key)
+    }
+
+    /// The built-in AI commands with the keywords that the user gave them.
+    var aiCommands: [AICommand] {
+        AICommand.builtInCommands.map { builtInCommand in
+            let keyword =
+                aiCommandKeywords[builtInCommand.id].flatMap(AICommand.parseKeyword)
+                ?? builtInCommand.keyword
+            return builtInCommand.replacingKeyword(with: keyword)
+        }
     }
 
     /// Appends a binding that opens the launcher on a combination that no
@@ -196,6 +237,17 @@ final class AppSettings: ObservableObject {
         MascotModel.default.recolored(headColor: mascotHeadColor, bodyColor: mascotBodyColor)
     }
 
+    /// Saves `typedKeyword` as the shortcut of `command` as typed. An empty
+    /// keyword drops the entry, so that the command follows its built-in
+    /// keyword if a later version changes it.
+    ///
+    /// A keyword equal to the built-in one stays saved. The field calls this
+    /// on every keystroke and shows the saved text, so dropping the entry
+    /// would clear the field while the user types "proofreading".
+    func updateAICommandKeyword(_ typedKeyword: String, for command: AICommand) {
+        aiCommandKeywords[command.id] = typedKeyword.isEmpty ? nil : typedKeyword
+    }
+
     /// Appends `path` to the file folders unless the list already holds it.
     func addFileFolder(_ path: String) {
         guard !fileFolderPaths.contains(path) else { return }
@@ -220,5 +272,6 @@ final class AppSettings: ObservableObject {
         mascotPlacementPreference = MascotPlacementPreference.defaultPreference
         llmBaseURL = Self.defaultLLMBaseURL
         llmModelName = Self.defaultLLMModelName
+        aiCommandKeywords = [:]
     }
 }

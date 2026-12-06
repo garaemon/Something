@@ -3,8 +3,8 @@ import SwiftUI
 import UniformTypeIdentifiers
 
 /// The settings window: the global hot keys, the git repositories folder, the
-/// Dock icon, the folders whose files the launcher lists, the local language model, and the
-/// mascot's skin colors.
+/// Dock icon, the folders whose files the launcher lists, the local language model, the
+/// keywords of the AI commands, and the mascot's skin colors.
 struct SettingsView: View {
     @ObservedObject var settings: AppSettings
     @ObservedObject var sidedHotKeyMonitor: SidedHotKeyMonitor
@@ -69,6 +69,7 @@ struct SettingsView: View {
             hotKeysSection
             fileFoldersSection
             LanguageModelSettingsSection(settings: settings, fetchModelNames: fetchLLMModelNames)
+            AICommandSettingsSection(settings: settings)
             Section {
                 HStack {
                     Spacer()
