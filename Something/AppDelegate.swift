@@ -69,13 +69,13 @@ class AppDelegate: NSObject, NSApplicationDelegate {
         AppDelegate.switchActivationPolicy
     // The launcher shows the previous scan immediately, because scanning the
     // folders on the main thread delays the window after the hotkey.
-    private var cachedApplications: [LaunchableApplication] = []
+    private(set) var cachedApplications: [LaunchableApplication] = []
     // Walking the repositories folder or a file folder, such as ~/Documents,
     // touches many directories, which would delay the window on the main
     // thread. Each list loads on its own queue so that a slow walk does not
     // delay the other lists.
-    private lazy var repositoryLoader = makeRepositoryLoader()
-    private lazy var fileLoader = makeFileLoader()
+    private(set) lazy var repositoryLoader = makeRepositoryLoader()
+    private(set) lazy var fileLoader = makeFileLoader()
     private(set) var launcherViewModel: LauncherViewModel?
     // A serial queue delivers scans in the order they started, so a slow
     // older scan never overwrites a newer result.
@@ -278,32 +278,9 @@ class AppDelegate: NSObject, NSApplicationDelegate {
         in window: NSWindow,
         selection: CapturedSelection
     ) -> LauncherView {
-        let viewModel = LauncherViewModel(sources: [
-            // The result comes first, as in Raycast: an expression rarely
-            // matches a window or an application, and Return copies it.
-            CalculatorSource(copyText: PasteboardWriter.copyText),
-            UnitConversionSource(copyText: PasteboardWriter.copyText),
-            // A quicklink the user named comes before partial matches, so that `gh` opens it.
-            QuicklinkSource.makeDefault(store: quicklinkStore),
-            makeDictionarySource(selectedText: selection.text),
-            Self.makeWindowSource([]),
-            Self.makeApplicationSource(cachedApplications),
-            Self.makeRepositorySource(repositoryLoader.cachedItems),
-            // The title match takes partial words, such as `e`, which would
-            // push windows and applications down if the rows came first.
-            makeAICommandSource(selectedText: selection.text),
-            // The commands match only their own names, so they would sit
-            // below up to 50 file rows if they came after the files.
-            SettingsSource(openSettings: { [weak self] in self?.openSettings() }),
-            ScratchSource(openScratch: { [weak self] in self?.openScratch() }),
-            CaptureSource(startCapture: { [weak self] in self?.startCapture($0) }),
-            Self.makeFileSource(fileLoader.cachedItems),
-            WebSearchSource(
-                engines: WebSearchEngine.launcherEngines,
-                openURL: { NSWorkspace.shared.open($0) }
-            ),
-            AddTaskSource(captureTask: { [weak self] in self?.captureTask(titled: $0) }),
-        ])
+        let viewModel = LauncherViewModel(
+            sources: LauncherSourceSlot.allCases.map { makeSource(for: $0, selection: selection) }
+        )
         viewModel.capturedSelection = selection
         launcherViewModel = viewModel
         viewModel.pasteText = { [weak self] in self?.pasteBack($0, into: $1) }
@@ -358,25 +335,6 @@ extension AppDelegate {
         )
     }
 
-    private static func makeWindowSource(_ windows: [SwitchableWindow]) -> WindowSource {
-        WindowSource(windows: windows, raiseWindow: WindowRaiser.raiseWindow)
-    }
-
-    private static func makeApplicationSource(
-        _ applications: [LaunchableApplication]
-    ) -> ApplicationSource {
-        ApplicationSource(applications: applications, launchApplication: launchApplication)
-    }
-
-    private static func launchApplication(_ application: LaunchableApplication) {
-        NSWorkspace.shared.openApplication(
-            at: application.url,
-            configuration: NSWorkspace.OpenConfiguration()
-        ) { _, error in
-            guard let error else { return }
-            NSLog("Failed to launch %@: %@", application.url.path, error.localizedDescription)
-        }
-    }
 }
 
 extension AppDelegate {
