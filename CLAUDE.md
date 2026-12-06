@@ -51,7 +51,16 @@ Only sources under `Something/` count, so vendored code such as `ThirdParty/` st
 COVERAGE_BASE_REF=origin/main mise run coverage
 ```
 
+Set `COVERAGE_MIN_PERCENT` as well to check the changed lines against a minimum. The changed-lines section then ends with the verdict, and the task exits with status 3 when the changed lines fall below the minimum:
+```bash
+COVERAGE_BASE_REF=origin/main COVERAGE_MIN_PERCENT=80 mise run coverage
+```
+
+The changed lines of the files that match a glob in `.coverage-ignore` do not count, and the report lists those files by name.
+List only code that the unit tests must not run, such as `+Live.swift` files and the `AppDelegate` extensions that drive the real system.
+
 CI posts the same report, with the changed lines measured against the base branch, as a sticky comment on each pull request from this repository, and updates the comment on every push.
+CI fails a pull request whose changed lines fall below the `COVERAGE_MIN_PERCENT` that `.github/workflows/xcode-build.yml` sets, after it posts the report.
 
 Format the app sources with swift-format (`.swift-format`):
 ```bash
