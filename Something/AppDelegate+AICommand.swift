@@ -6,7 +6,7 @@ extension AppDelegate {
     /// The AI command rows of a launcher that opened over `selectedText`.
     func makeAICommandSource(selectedText: String?) -> AICommandSource {
         AICommandSource(
-            commands: AICommand.builtInCommands,
+            commands: settings.aiCommands,
             selectedText: selectedText,
             runCommand: { [weak self] in self?.runAICommand($0, input: $1) }
         )

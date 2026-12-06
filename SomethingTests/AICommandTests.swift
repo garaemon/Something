@@ -153,6 +153,7 @@ final class AICommandSourceTests: XCTestCase {
 
     func test_should_match_a_keyword_with_uppercase_letters() {
         let command = AICommand(
+            id: .proofreadEnglish,
             keyword: "fixUp",
             title: "Fix",
             symbolName: "wand.and.stars",

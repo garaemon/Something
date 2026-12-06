@@ -52,10 +52,18 @@ struct AIPromptTemplate: Equatable {
     }
 }
 
+/// The identity of a built-in AI command, which stays when the user renames
+/// its keyword. The raw value keys the keyword in the saved settings.
+enum AICommandID: String, CaseIterable {
+    case proofreadEnglish
+    case translate
+}
+
 /// An AI command as data: a launcher keyword, a title, a prompt, and the
 /// footer actions of its result panel. A new command adds an entry to
 /// `builtInCommands` instead of new code.
 struct AICommand: Equatable {
+    let id: AICommandID
     /// The first query word that runs the command on the text after it,
     /// such as `proofread` in `proofread i has a pen`.
     let keyword: String
@@ -79,7 +87,37 @@ struct AICommand: Equatable {
         }
     }
 
+    /// The command with `newKeyword` as the first query word that runs it.
+    func replacingKeyword(with newKeyword: String) -> AICommand {
+        AICommand(
+            id: id,
+            keyword: newKeyword,
+            title: title,
+            symbolName: symbolName,
+            promptTemplate: promptTemplate,
+            selectionActions: selectionActions
+        )
+    }
+
+    /// `text` trimmed when it is one word, which the first query word can
+    /// equal. Nil for an empty text or several words.
+    static func parseKeyword(_ text: String) -> String? {
+        let trimmedText = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmedText.isEmpty, !trimmedText.contains(where: \.isWhitespace) else {
+            return nil
+        }
+        return trimmedText
+    }
+
+    /// The commands whose keyword equals the keyword of another command in
+    /// any case. The launcher lists every one of them for that keyword.
+    static func findCommandsWithSharedKeywords(in commands: [AICommand]) -> Set<AICommandID> {
+        let commandsByKeyword = Dictionary(grouping: commands) { $0.keyword.lowercased() }
+        return Set(commandsByKeyword.values.filter { $0.count > 1 }.joined().map(\.id))
+    }
+
     static let proofreadEnglish = AICommand(
+        id: .proofreadEnglish,
         keyword: "proofread",
         title: "Proofread English",
         symbolName: "text.badge.checkmark",
@@ -101,6 +139,7 @@ struct AICommand: Equatable {
     )
 
     static let translate = AICommand(
+        id: .translate,
         keyword: "translate",
         title: "Translate",
         symbolName: "character.bubble",
