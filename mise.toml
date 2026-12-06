@@ -1,5 +1,4 @@
 [tools]
-jq = "1.8.1"
 shellcheck = "0.11.0"
 swiftlint = "0.65.1"
 xcodegen = "2.46.0"
@@ -41,7 +40,7 @@ description = "Print the code coverage of the last test run as Markdown"
 # Set COVERAGE_BASE_REF, such as origin/main, to add the coverage of the lines
 # changed since that ref. Set COVERAGE_MIN_PERCENT too to exit with status 3
 # when those lines fall below it.
-run = "scripts/coverage-report.sh $DERIVED_DATA_PATH/Test.xcresult \"${COVERAGE_BASE_REF:-}\" \"${COVERAGE_MIN_PERCENT:-}\""
+run = "swift run --quiet --package-path Tools/CoverageReport coverage-report $DERIVED_DATA_PATH/Test.xcresult \"${COVERAGE_BASE_REF:-}\" \"${COVERAGE_MIN_PERCENT:-}\""
 
 [tasks.format]
 description = "Format the app sources with swift-format"
@@ -61,6 +60,10 @@ run = [
 [tasks.test-lint-tools]
 description = "Run the unit tests of closure-label-lint"
 run = "swift test --package-path Tools/ClosureLabelLint"
+
+[tasks.test-coverage-report]
+description = "Run the unit tests of coverage-report"
+run = "swift test --package-path Tools/CoverageReport"
 
 [tasks.install-hooks]
 description = "Use the Git hooks in .githooks: lint on every commit, and link Local.xcconfig into each new worktree"
