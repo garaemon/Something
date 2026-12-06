@@ -4,7 +4,7 @@ import UniformTypeIdentifiers
 
 /// The settings window: the global hot keys, the git repositories folder, the
 /// Dock icon, the folders whose files the launcher lists, the local language model, the
-/// keywords of the AI commands, and the mascot's skin colors.
+/// keywords and prompts of the AI commands, and the mascot's skin colors.
 struct SettingsView: View {
     @ObservedObject var settings: AppSettings
     @ObservedObject var sidedHotKeyMonitor: SidedHotKeyMonitor
