@@ -76,9 +76,14 @@ public struct XcodeCoverageDataSource: CoverageDataSource {
             decoding: try runInRepository(["git", "merge-base", baseRef, "HEAD"]),
             as: UTF8.self
         ).trimmingCharacters(in: .newlines)
+        // Pins the `a/` and `b/` prefixes, unquoted paths, separate hunks, and the real line
+        // numbers that the parser expects, whatever the user's diff.noprefix,
+        // diff.mnemonicPrefix, diff.interHunkContext, diff.external, textconv, and
+        // core.quotePath say.
         let diff = try runInRepository([
-            "git", "diff", "--unified=0", "--no-color", "--no-renames", "--diff-filter=AM",
-            mergeBase, "--", Self.countedSourceDirectory,
+            "git", "-c", "core.quotePath=false", "diff", "--unified=0", "--inter-hunk-context=0",
+            "--no-color", "--no-renames", "--no-ext-diff", "--no-textconv", "--src-prefix=a/",
+            "--dst-prefix=b/", "--diff-filter=AM", mergeBase, "--", Self.countedSourceDirectory,
         ])
         return parseChangedFiles(unifiedDiff: String(decoding: diff, as: UTF8.self))
     }

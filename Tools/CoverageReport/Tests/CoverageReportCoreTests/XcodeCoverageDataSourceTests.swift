@@ -116,6 +116,105 @@ private func makeRepositoryWithEdit(of path: String) throws -> TemporaryReposito
     #expect(changedFiles.map(\.path.description) == ["Something/A.swift"])
 }
 
+@Test func should_list_changed_lines_when_diff_prefixes_are_turned_off() throws {
+    let repository = try makeRepositoryWithEdit(of: "Something/A.swift")
+    defer { repository.remove() }
+    try repository.runGit(["config", "diff.noprefix", "true"])
+
+    let changedFiles = try repository.makeDataSource().loadChangedFiles(baseRef: "HEAD")
+
+    #expect(
+        changedFiles == [ChangedFile(path: repositoryPath("Something/A.swift"), lines: [2, 3])]
+    )
+}
+
+@Test func should_list_changed_lines_when_mnemonic_prefixes_are_on() throws {
+    let repository = try makeRepositoryWithEdit(of: "Something/A.swift")
+    defer { repository.remove() }
+    try repository.runGit(["config", "diff.mnemonicPrefix", "true"])
+
+    let changedFiles = try repository.makeDataSource().loadChangedFiles(baseRef: "HEAD")
+
+    #expect(
+        changedFiles == [ChangedFile(path: repositoryPath("Something/A.swift"), lines: [2, 3])]
+    )
+}
+
+@Test func should_list_only_changed_lines_when_hunks_are_merged() throws {
+    let repository = try TemporaryRepository()
+    defer { repository.remove() }
+    try repository.writeFile("Something/A.swift", "a\nb\nc\nd\ne\nf\n")
+    try repository.commitAll()
+    try repository.writeFile("Something/A.swift", "a\nB\nc\nd\ne\nF\n")
+    try repository.runGit(["config", "diff.interHunkContext", "10"])
+
+    let changedFiles = try repository.makeDataSource().loadChangedFiles(baseRef: "HEAD")
+
+    #expect(
+        changedFiles == [ChangedFile(path: repositoryPath("Something/A.swift"), lines: [2, 6])]
+    )
+}
+
+@Test func should_list_changed_lines_when_external_diff_is_set() throws {
+    let repository = try makeRepositoryWithEdit(of: "Something/A.swift")
+    defer { repository.remove() }
+    try repository.runGit(["config", "diff.external", "true"])
+
+    let changedFiles = try repository.makeDataSource().loadChangedFiles(baseRef: "HEAD")
+
+    #expect(
+        changedFiles == [ChangedFile(path: repositoryPath("Something/A.swift"), lines: [2, 3])]
+    )
+}
+
+@Test func should_list_changed_lines_when_textconv_is_set() throws {
+    let repository = try makeRepositoryWithEdit(of: "Something/A.swift")
+    defer { repository.remove() }
+    try repository.writeFile(".gitattributes", "*.swift diff=blank\n")
+    try repository.runGit(["config", "diff.blank.textconv", "true"])
+
+    let changedFiles = try repository.makeDataSource().loadChangedFiles(baseRef: "HEAD")
+
+    #expect(
+        changedFiles == [ChangedFile(path: repositoryPath("Something/A.swift"), lines: [2, 3])]
+    )
+}
+
+@Test func should_list_changed_lines_of_path_with_space() throws {
+    let repository = try makeRepositoryWithEdit(of: "Something/My File.swift")
+    defer { repository.remove() }
+
+    let changedFiles = try repository.makeDataSource().loadChangedFiles(baseRef: "HEAD")
+
+    #expect(
+        changedFiles == [
+            ChangedFile(path: repositoryPath("Something/My File.swift"), lines: [2, 3])
+        ]
+    )
+}
+
+@Test func should_list_changed_lines_of_path_with_non_ascii_name() throws {
+    let repository = try makeRepositoryWithEdit(of: "Something/Caf\u{E9}.swift")
+    defer { repository.remove() }
+
+    let changedFiles = try repository.makeDataSource().loadChangedFiles(baseRef: "HEAD")
+
+    #expect(changedFiles.map(\.path.description) == ["Something/Caf\u{E9}.swift"])
+}
+
+@Test func should_list_changed_lines_of_path_with_quote() throws {
+    let repository = try makeRepositoryWithEdit(of: "Something/Say \"Hi\".swift")
+    defer { repository.remove() }
+
+    let changedFiles = try repository.makeDataSource().loadChangedFiles(baseRef: "HEAD")
+
+    #expect(
+        changedFiles == [
+            ChangedFile(path: repositoryPath("Something/Say \"Hi\".swift"), lines: [2, 3])
+        ]
+    )
+}
+
 @Test func should_throw_for_unknown_base_ref() throws {
     let repository = try makeRepositoryWithEdit(of: "Something/A.swift")
     defer { repository.remove() }
