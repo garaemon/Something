@@ -17,27 +17,27 @@ import Testing
 @Test func should_match_exact_path() {
     let ignoreList = CoverageIgnoreList(globs: ["Something/WindowRaiser.swift"])
 
-    #expect(ignoreList.contains(path: "Something/WindowRaiser.swift"))
+    #expect(ignoreList.contains(path: repositoryPath("Something/WindowRaiser.swift")))
 }
 
 @Test func should_match_star_across_slash() {
     let ignoreList = CoverageIgnoreList(globs: ["Something/*+Live.swift"])
 
-    #expect(ignoreList.contains(path: "Something/Sub/Paste+Live.swift"))
+    #expect(ignoreList.contains(path: repositoryPath("Something/Sub/Paste+Live.swift")))
 }
 
 @Test func should_not_match_other_path() {
     let ignoreList = CoverageIgnoreList(globs: ["Something/*+Live.swift"])
 
-    #expect(!ignoreList.contains(path: "Something/PasteBackPerformer.swift"))
+    #expect(!ignoreList.contains(path: repositoryPath("Something/PasteBackPerformer.swift")))
 }
 
 @Test func should_not_match_prefix_of_path() {
     let ignoreList = CoverageIgnoreList(globs: ["Something/A.swift"])
 
-    #expect(!ignoreList.contains(path: "Something/A.swiftx"))
+    #expect(!ignoreList.contains(path: repositoryPath("Something/A.swiftx")))
 }
 
 @Test func should_match_nothing_without_globs() {
-    #expect(!CoverageIgnoreList(globs: []).contains(path: "Something/A.swift"))
+    #expect(!CoverageIgnoreList(globs: []).contains(path: repositoryPath("Something/A.swift")))
 }

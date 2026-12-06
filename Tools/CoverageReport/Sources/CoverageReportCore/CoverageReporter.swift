@@ -9,8 +9,7 @@ public enum ReportExitStatus: Int32, Sendable {
     case belowMinimum = 3
 }
 
-/// Where the reporter reads the coverage and the changes from. Paths are relative to the
-/// repository root.
+/// Where the reporter reads the coverage and the changes from.
 public protocol CoverageDataSource {
     func loadCoverageSummary() throws -> CoverageSummary
     /// Returns the files that the working tree adds or changes since the merge base with
@@ -18,8 +17,8 @@ public protocol CoverageDataSource {
     func loadChangedFiles(baseRef: String) throws -> [ChangedFile]
     func loadIgnoreList() throws -> CoverageIgnoreList
     /// Returns the sources that the result bundle holds line coverage for.
-    func listCoveredPaths() throws -> Set<String>
-    func loadLineCoverage(path: String) throws -> [LineCoverage]
+    func listCoveredPaths() throws -> Set<RepositoryPath>
+    func loadLineCoverage(path: RepositoryPath) throws -> [LineCoverage]
 }
 
 /// The rendered report, the warnings for standard error, and the status to exit with.
@@ -91,7 +90,7 @@ private func measureChangedLines(
     // A result bundle that another checkout or an older commit built lacks the Swift file.
     // Headers and resources never have coverage, so they are skipped without a warning.
     let warnings = countedFiles.filter {
-        !coveredPaths.contains($0.path) && $0.path.hasSuffix(".swift")
+        !coveredPaths.contains($0.path) && $0.path.hasExtension("swift")
     }
     .map { "warning: \($0.path) is not in the result bundle; skipping it" }
     let summaries = try countedFiles.filter { coveredPaths.contains($0.path) }.compactMap { file in

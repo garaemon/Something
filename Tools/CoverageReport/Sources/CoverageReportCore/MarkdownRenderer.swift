@@ -89,7 +89,7 @@ private func renderUncoveredLines(_ summaries: [FileChangeSummary]) -> [String] 
     ] + rows + ["", "</details>"]
 }
 
-private func renderIgnoredPaths(_ ignoredPaths: [String]) -> [String] {
+private func renderIgnoredPaths(_ ignoredPaths: [RepositoryPath]) -> [String] {
     guard !ignoredPaths.isEmpty else {
         return []
     }

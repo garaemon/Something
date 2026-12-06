@@ -2,14 +2,14 @@ import Foundation
 
 /// The coverage of the changed executable lines of one file.
 public struct FileChangeSummary: Equatable, Sendable {
-    public let path: String
+    public let path: RepositoryPath
     public let coveredLineCount: Int
     public let executableLineCount: Int
     /// The changed executable lines that never ran, in ascending order.
     public let uncoveredLines: [Int]
 
     public init(
-        path: String,
+        path: RepositoryPath,
         coveredLineCount: Int,
         executableLineCount: Int,
         uncoveredLines: [Int]
@@ -26,10 +26,14 @@ public struct ChangedLinesReport: Equatable, Sendable {
     /// The counted files that have changed executable lines, sorted by path.
     public let summaries: [FileChangeSummary]
     /// The changed files that `.coverage-ignore` leaves out, sorted by path.
-    public let ignoredPaths: [String]
+    public let ignoredPaths: [RepositoryPath]
     public let minimum: MinimumPercent?
 
-    public init(summaries: [FileChangeSummary], ignoredPaths: [String], minimum: MinimumPercent?) {
+    public init(
+        summaries: [FileChangeSummary],
+        ignoredPaths: [RepositoryPath],
+        minimum: MinimumPercent?
+    ) {
         self.summaries = summaries
         self.ignoredPaths = ignoredPaths
         self.minimum = minimum
@@ -47,7 +51,7 @@ public enum MinimumVerdict: Equatable, Sendable {
 /// Returns the coverage of the `changedLines` of the file at `path`, or nil when none of them is
 /// executable.
 public func summarizeChangedLines(
-    path: String,
+    path: RepositoryPath,
     changedLines: [Int],
     lineCoverage: [LineCoverage]
 ) -> FileChangeSummary? {

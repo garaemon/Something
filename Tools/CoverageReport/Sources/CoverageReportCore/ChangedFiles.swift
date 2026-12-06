@@ -2,12 +2,11 @@ import Foundation
 
 /// The lines that the working tree adds or changes in one file.
 public struct ChangedFile: Equatable, Sendable {
-    /// The path relative to the repository root, such as `Something/AppDelegate.swift`.
-    public let path: String
+    public let path: RepositoryPath
     /// The 1-based line numbers in the working tree, in ascending order.
     public let lines: [Int]
 
-    public init(path: String, lines: [Int]) {
+    public init(path: RepositoryPath, lines: [Int]) {
         self.path = path
         self.lines = lines
     }
@@ -18,8 +17,8 @@ public struct ChangedFile: Equatable, Sendable {
 ///
 /// A file whose hunks only delete lines has no changed lines and is left out.
 public func parseChangedFiles(unifiedDiff: String) -> [ChangedFile] {
-    var linesByPath: [String: [Int]] = [:]
-    var currentPath: String?
+    var linesByPath: [RepositoryPath: [Int]] = [:]
+    var currentPath: RepositoryPath?
     var hunkBody = HunkBody(remainingOldLineCount: 0, remainingNewLineCount: 0)
     // Splits the UTF-8 bytes, because a String treats "\r\n" as one Character that a split on
     // "\n" never finds, and a CRLF source line would then swallow the next hunk header.
@@ -31,7 +30,8 @@ public func parseChangedFiles(unifiedDiff: String) -> [ChangedFile] {
         if !hunkBody.isFinished {
             hunkBody.consume(diffLine)
         } else if diffLine.hasPrefix("+++ ") {
-            currentPath = diffLine.hasPrefix("+++ b/") ? String(diffLine.dropFirst(6)) : nil
+            currentPath =
+                diffLine.hasPrefix("+++ b/") ? RepositoryPath(String(diffLine.dropFirst(6))) : nil
         } else if let header = HunkHeader(parsing: diffLine) {
             hunkBody = HunkBody(
                 remainingOldLineCount: header.oldLineCount,

@@ -63,19 +63,22 @@ func should_round_share_to_one_decimal_place(share: Double, expected: String) {
     let report = ChangedLinesReport(
         summaries: [
             FileChangeSummary(
-                path: "Something/A.swift",
+                path: repositoryPath("Something/A.swift"),
                 coveredLineCount: 1,
                 executableLineCount: 3,
                 uncoveredLines: [3, 4]
             ),
             FileChangeSummary(
-                path: "Something/B.swift",
+                path: repositoryPath("Something/B.swift"),
                 coveredLineCount: 2,
                 executableLineCount: 2,
                 uncoveredLines: []
             ),
         ],
-        ignoredPaths: ["Something/A+Live.swift", "Something/WindowRaiser.swift"],
+        ignoredPaths: [
+            repositoryPath("Something/A+Live.swift"),
+            repositoryPath("Something/WindowRaiser.swift"),
+        ],
         minimum: try #require(MinimumPercent(parsing: "80"))
     )
 
@@ -133,7 +136,7 @@ func should_round_share_to_one_decimal_place(share: Double, expected: String) {
     let report = ChangedLinesReport(
         summaries: [
             FileChangeSummary(
-                path: "Something/B.swift",
+                path: repositoryPath("Something/B.swift"),
                 coveredLineCount: 2,
                 executableLineCount: 2,
                 uncoveredLines: []

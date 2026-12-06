@@ -12,15 +12,19 @@ func printToStandardError(_ message: String) {
 func runReport(arguments: [String]) -> ReportExitStatus {
     let options: ReportOptions
     do {
-        options = try parseReportOptions(arguments: arguments)
+        options = try parseReportOptions(
+            arguments: arguments,
+            currentDirectory: URL(
+                fileURLWithPath: FileManager.default.currentDirectoryPath,
+                isDirectory: true
+            )
+        )
     } catch {
         printToStandardError(error.description)
         return .usage
     }
     do {
-        let dataSource = try XcodeCoverageDataSource.make(
-            resultBundlePath: options.resultBundlePath
-        )
+        let dataSource = try XcodeCoverageDataSource.make(resultBundle: options.resultBundle)
         let outcome = try makeReport(options: options, dataSource: dataSource)
         outcome.warnings.forEach(printToStandardError)
         print(outcome.markdown, terminator: "")

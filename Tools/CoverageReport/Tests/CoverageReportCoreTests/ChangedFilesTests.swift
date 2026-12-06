@@ -15,7 +15,11 @@ import Testing
 
     let changedFiles = parseChangedFiles(unifiedDiff: diff)
 
-    #expect(changedFiles == [ChangedFile(path: "Something/A.swift", lines: [11, 12, 13])])
+    #expect(
+        changedFiles == [
+            ChangedFile(path: repositoryPath("Something/A.swift"), lines: [11, 12, 13])
+        ]
+    )
 }
 
 @Test func should_read_hunk_without_count_as_one_line() {
@@ -29,7 +33,7 @@ import Testing
 
     let changedFiles = parseChangedFiles(unifiedDiff: diff)
 
-    #expect(changedFiles == [ChangedFile(path: "Something/A.swift", lines: [4])])
+    #expect(changedFiles == [ChangedFile(path: repositoryPath("Something/A.swift"), lines: [4])])
 }
 
 @Test func should_read_hunk_after_lines_with_carriage_returns() {
@@ -40,7 +44,9 @@ import Testing
 
     let changedFiles = parseChangedFiles(unifiedDiff: diff)
 
-    #expect(changedFiles == [ChangedFile(path: "Something/A.swift", lines: [2, 3, 11])])
+    #expect(
+        changedFiles == [ChangedFile(path: repositoryPath("Something/A.swift"), lines: [2, 3, 11])]
+    )
 }
 
 @Test func should_skip_no_newline_marker_inside_hunk() {
@@ -62,8 +68,8 @@ import Testing
 
     #expect(
         changedFiles == [
-            ChangedFile(path: "Something/A.swift", lines: [1, 2]),
-            ChangedFile(path: "Something/B.swift", lines: [2]),
+            ChangedFile(path: repositoryPath("Something/A.swift"), lines: [1, 2]),
+            ChangedFile(path: repositoryPath("Something/B.swift"), lines: [2]),
         ]
     )
 }
@@ -95,7 +101,9 @@ import Testing
 
     let changedFiles = parseChangedFiles(unifiedDiff: diff)
 
-    #expect(changedFiles == [ChangedFile(path: "Something/New.swift", lines: [1, 2])])
+    #expect(
+        changedFiles == [ChangedFile(path: repositoryPath("Something/New.swift"), lines: [1, 2])]
+    )
 }
 
 @Test func should_not_read_added_line_that_looks_like_hunk_header() {
@@ -108,7 +116,7 @@ import Testing
 
     let changedFiles = parseChangedFiles(unifiedDiff: diff)
 
-    #expect(changedFiles == [ChangedFile(path: "Something/A.swift", lines: [2])])
+    #expect(changedFiles == [ChangedFile(path: repositoryPath("Something/A.swift"), lines: [2])])
 }
 
 @Test func should_sort_files_by_path() {
@@ -125,7 +133,7 @@ import Testing
 
     let changedFiles = parseChangedFiles(unifiedDiff: diff)
 
-    #expect(changedFiles.map(\.path) == ["Something/A.swift", "Something/B.swift"])
+    #expect(changedFiles.map(\.path.description) == ["Something/A.swift", "Something/B.swift"])
 }
 
 @Test func should_merge_hunks_of_one_file_in_order() {
@@ -141,7 +149,11 @@ import Testing
 
     let changedFiles = parseChangedFiles(unifiedDiff: diff)
 
-    #expect(changedFiles == [ChangedFile(path: "Something/A.swift", lines: [2, 10, 11])])
+    #expect(
+        changedFiles == [
+            ChangedFile(path: repositoryPath("Something/A.swift"), lines: [2, 10, 11])
+        ]
+    )
 }
 
 @Test func should_return_nothing_for_empty_diff() {

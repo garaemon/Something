@@ -25,11 +25,12 @@ public enum ChangedLinesRequest: Equatable, Sendable {
 
 /// The parsed command line of `coverage-report`.
 public struct ReportOptions: Equatable, Sendable {
-    public let resultBundlePath: String
+    /// The absolute file URL of the `.xcresult` bundle.
+    public let resultBundle: URL
     public let changedLinesRequest: ChangedLinesRequest
 
-    public init(resultBundlePath: String, changedLinesRequest: ChangedLinesRequest) {
-        self.resultBundlePath = resultBundlePath
+    public init(resultBundle: URL, changedLinesRequest: ChangedLinesRequest) {
+        self.resultBundle = resultBundle
         self.changedLinesRequest = changedLinesRequest
     }
 }
@@ -54,8 +55,14 @@ public enum UsageError: Error, Equatable, CustomStringConvertible {
 
 /// Parses `<path to .xcresult> [base ref] [minimum percent]`, without the program name.
 ///
-/// An empty base ref or minimum counts as absent, so that a caller can pass an unset variable.
-public func parseReportOptions(arguments: [String]) throws(UsageError) -> ReportOptions {
+/// A relative result bundle path resolves against `currentDirectory`. An empty base ref or
+/// minimum counts as absent, so that a caller can pass an unset variable.
+public func parseReportOptions(
+    arguments: [String],
+    currentDirectory: URL
+) throws(UsageError)
+    -> ReportOptions
+{
     guard (1...3).contains(arguments.count) else {
         throw .wrongArgumentCount
     }
@@ -71,7 +78,9 @@ public func parseReportOptions(arguments: [String]) throws(UsageError) -> Report
     case (false, _):
         request = .measure(baseRef: baseRef, minimum: minimum)
     }
-    return ReportOptions(resultBundlePath: arguments[0], changedLinesRequest: request)
+    let resultBundle = URL(fileURLWithPath: arguments[0], relativeTo: currentDirectory)
+        .absoluteURL.standardizedFileURL
+    return ReportOptions(resultBundle: resultBundle, changedLinesRequest: request)
 }
 
 private func parseOptionalMinimum(_ text: String) throws(UsageError) -> MinimumPercent? {

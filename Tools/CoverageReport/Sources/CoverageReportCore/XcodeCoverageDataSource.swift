@@ -1,4 +1,5 @@
 import Foundation
+import System
 
 /// A command that exited with a nonzero status.
 public struct CommandFailure: Error, CustomStringConvertible {
@@ -15,13 +16,11 @@ public struct XcodeCoverageDataSource: CoverageDataSource {
     /// Only app sources count, so that vendored code such as `ThirdParty/` stays out.
     static let countedSourceDirectory = "Something/"
 
-    let resultBundlePath: String
+    let resultBundle: URL
     let repositoryRoot: URL
 
     /// Locates the repository that holds the current directory.
-    ///
-    /// `resultBundlePath` is relative to the current directory.
-    public static func make(resultBundlePath: String) throws -> XcodeCoverageDataSource {
+    public static func make(resultBundle: URL) throws -> XcodeCoverageDataSource {
         let currentDirectory = URL(fileURLWithPath: FileManager.default.currentDirectoryPath)
         let topLevelOutput = try runCommand(
             ["git", "rev-parse", "--show-toplevel"],
@@ -30,7 +29,7 @@ public struct XcodeCoverageDataSource: CoverageDataSource {
         let topLevelPath = String(decoding: topLevelOutput, as: UTF8.self)
             .trimmingCharacters(in: .newlines)
         return XcodeCoverageDataSource(
-            resultBundlePath: URL(fileURLWithPath: resultBundlePath).standardizedFileURL.path,
+            resultBundle: resultBundle,
             repositoryRoot: URL(fileURLWithPath: topLevelPath, isDirectory: true)
         )
     }
@@ -38,7 +37,7 @@ public struct XcodeCoverageDataSource: CoverageDataSource {
     public func loadCoverageSummary() throws -> CoverageSummary {
         try parseCoverageSummary(
             json: runInRepository([
-                "xcrun", "xccov", "view", "--report", "--json", resultBundlePath,
+                "xcrun", "xccov", "view", "--report", "--json", resultBundle.path,
             ])
         )
     }
@@ -63,24 +62,23 @@ public struct XcodeCoverageDataSource: CoverageDataSource {
         return CoverageIgnoreList(parsing: try String(contentsOf: ignoreFile, encoding: .utf8))
     }
 
-    public func listCoveredPaths() throws -> Set<String> {
+    public func listCoveredPaths() throws -> Set<RepositoryPath> {
         let output = try runInRepository([
-            "xcrun", "xccov", "view", "--archive", "--file-list", resultBundlePath,
+            "xcrun", "xccov", "view", "--archive", "--file-list", resultBundle.path,
         ])
-        let rootPrefix = repositoryRoot.path + "/"
+        let rootPath = FilePath(repositoryRoot.path)
         let relativePaths = String(decoding: output, as: UTF8.self)
             .split(separator: "\n")
-            .filter { $0.hasPrefix(rootPrefix) }
-            .map { String($0.dropFirst(rootPrefix.count)) }
+            .compactMap { RepositoryPath(relativizing: FilePath(String($0)), from: rootPath) }
         return Set(relativePaths)
     }
 
-    public func loadLineCoverage(path: String) throws -> [LineCoverage] {
-        let absolutePath = repositoryRoot.appendingPathComponent(path).path
+    public func loadLineCoverage(path: RepositoryPath) throws -> [LineCoverage] {
+        let absolutePath = path.absoluteURL(in: repositoryRoot).path
         return try parseLineCoverage(
             json: runInRepository([
                 "xcrun", "xccov", "view", "--archive", "--json", "--file", absolutePath,
-                resultBundlePath,
+                resultBundle.path,
             ])
         )
     }

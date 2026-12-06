@@ -10,7 +10,7 @@ private let sampleLineCoverage = [
 ]
 
 private func makeSummary(
-    path: String = "Something/A.swift",
+    path: RepositoryPath = repositoryPath("Something/A.swift"),
     covered: Int,
     executable: Int
 )
@@ -26,7 +26,7 @@ private func makeSummary(
 
 @Test func should_count_only_changed_executable_lines() {
     let summary = summarizeChangedLines(
-        path: "Something/A.swift",
+        path: repositoryPath("Something/A.swift"),
         changedLines: [1, 2, 3, 4],
         lineCoverage: sampleLineCoverage
     )
@@ -34,7 +34,7 @@ private func makeSummary(
     #expect(
         summary
             == FileChangeSummary(
-                path: "Something/A.swift",
+                path: repositoryPath("Something/A.swift"),
                 coveredLineCount: 1,
                 executableLineCount: 3,
                 uncoveredLines: [3, 4]
@@ -44,7 +44,7 @@ private func makeSummary(
 
 @Test func should_return_nil_when_no_changed_line_is_executable() {
     let summary = summarizeChangedLines(
-        path: "Something/A.swift",
+        path: repositoryPath("Something/A.swift"),
         changedLines: [1],
         lineCoverage: sampleLineCoverage
     )
@@ -81,8 +81,8 @@ private func makeSummary(
     let minimum = try #require(MinimumPercent(parsing: "80"))
     let report = ChangedLinesReport(
         summaries: [
-            makeSummary(path: "Something/A.swift", covered: 3, executable: 4),
-            makeSummary(path: "Something/B.swift", covered: 1, executable: 1),
+            makeSummary(path: repositoryPath("Something/A.swift"), covered: 3, executable: 4),
+            makeSummary(path: repositoryPath("Something/B.swift"), covered: 1, executable: 1),
         ],
         ignoredPaths: [],
         minimum: minimum

@@ -15,11 +15,11 @@ public struct CoverageIgnoreList: Equatable, Sendable {
             .filter { !$0.isEmpty && !$0.hasPrefix("#") }
     }
 
-    /// Returns whether a glob matches `path`, relative to the repository root.
+    /// Returns whether a glob matches `path`.
     ///
     /// A `*` also matches `/`, as in a Bash `[[ == ]]` pattern.
-    public func contains(path: String) -> Bool {
+    public func contains(path: RepositoryPath) -> Bool {
         // Without FNM_PATHNAME, fnmatch lets `*` match `/`.
-        globs.contains { fnmatch($0, path, 0) == 0 }
+        globs.contains { fnmatch($0, path.description, 0) == 0 }
     }
 }
