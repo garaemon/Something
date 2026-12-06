@@ -14,6 +14,17 @@ enum AICommandInput: Hashable {
             return text
         }
     }
+
+    /// The selection, trimmed, for the result panel to show above the
+    /// answer. Nil for typed text, which the query field already shows.
+    var panelSourceText: String? {
+        switch self {
+        case .selection(let text):
+            return text.trimmingCharacters(in: .whitespacesAndNewlines)
+        case .typed:
+            return nil
+        }
+    }
 }
 
 /// A footer button of the result panel of an AI command.
