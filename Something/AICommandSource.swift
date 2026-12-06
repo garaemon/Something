@@ -1,49 +1,93 @@
 import Foundation
 
+/// How a query reaches an AI command.
+enum AICommandMatch: String, CaseIterable {
+    /// The first query word is the keyword: the text after it, or the
+    /// selection for the keyword alone.
+    case shortcut
+    /// The query matches the title, and the command works on the selection.
+    case title
+}
+
 /// Lists the AI commands for the captured selection when the query matches a
 /// command's title, such as `proof` for "Proofread English", and for the text
 /// typed after a command keyword, such as `proofread i has a pen`. Picking
 /// the row sends the request, so that typing never reaches the language
-/// model.
+/// model. The launcher lists the shortcut matches near the top and the title
+/// matches lower, because a one-letter title match is in most names.
 struct AICommandSource: CandidateSource {
     /// The longest preview of the input that a row shows, in characters.
     static let maximumPreviewLength = 60
 
-    let sourceID = CandidateSourceID("ai-command")
     let commands: [AICommand]
+    /// The kind of match that this source lists.
+    let match: AICommandMatch
     /// The text that was selected before the launcher opened, if any.
     let selectedText: String?
     /// Runs a command on its input and shows the answer in the result panel.
     let runCommand: (AICommand, AICommandInput) -> Void
 
+    // Each kind of match gets its own identifier, because the launcher tells
+    // sources apart by it.
+    var sourceID: CandidateSourceID {
+        CandidateSourceID("ai-command-\(match.rawValue)")
+    }
+
     func makeCandidates(matching query: String) -> [LauncherCandidate] {
         commands.compactMap { command in
-            findInput(of: command, matching: query).map { makeCandidate(command, input: $0) }
+            guard let foundInput = findInput(of: command, matching: query),
+                foundInput.match == match
+            else { return nil }
+            return makeCandidate(command, input: foundInput.input)
         }
     }
 
-    /// The selection when the query matches the command title, otherwise
-    /// the text after the keyword when the query starts with the keyword.
-    /// The title wins, so that `proofread eng` narrows to the command instead
-    /// of proofreading "eng".
-    private func findInput(of command: AICommand, matching query: String) -> AICommandInput? {
-        if let selectedText, matchesTitle(of: command, selectedText: selectedText, query: query) {
-            return .selection(selectedText)
-        }
-        return Self.extractTypedText(from: query, keyword: command.keyword).map { .typed($0) }
+    private struct FoundInput {
+        let input: AICommandInput
+        let match: AICommandMatch
     }
 
-    private func matchesTitle(of command: AICommand, selectedText: String, query: String) -> Bool {
-        guard !selectedText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
-            !query.trimmingCharacters(in: .whitespaces).isEmpty
-        else { return false }
+    /// The selection for the keyword alone, then the selection when the query
+    /// matches the command title, otherwise the text after the keyword. The
+    /// title wins over the text, so that `proofread eng` narrows to the command
+    /// instead of proofreading "eng".
+    private func findInput(of command: AICommand, matching query: String) -> FoundInput? {
+        if let selectedText, hasText(selectedText) {
+            if KeywordQuery.extractText(from: query, keyword: command.keyword) == "" {
+                return FoundInput(input: .selection(selectedText), match: .shortcut)
+            }
+            if matchesTitle(of: command, query: query) {
+                return FoundInput(input: .selection(selectedText), match: .title)
+            }
+        }
+        return Self.extractTypedText(from: query, keyword: command.keyword).map {
+            FoundInput(input: .typed($0), match: .shortcut)
+        }
+    }
+
+    private func hasText(_ text: String) -> Bool {
+        !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+    }
+
+    private func matchesTitle(of command: AICommand, query: String) -> Bool {
+        guard !query.trimmingCharacters(in: .whitespaces).isEmpty else { return false }
         return !ApplicationMatcher.filterItems([command.title], matching: query, name: { $0 })
             .isEmpty
     }
 
+    // The input is part of the row identity: SwiftUI keeps a row whose
+    // identifier stays, so the row would show the text typed a keystroke ago.
+    private struct RowItem: Hashable {
+        let commandID: AICommandID
+        let input: AICommandInput
+    }
+
     private func makeCandidate(_ command: AICommand, input: AICommandInput) -> LauncherCandidate {
         LauncherCandidate(
-            id: LauncherCandidateID(sourceID: sourceID, item: command.id.rawValue),
+            id: LauncherCandidateID(
+                sourceID: sourceID,
+                item: RowItem(commandID: command.id, input: input)
+            ),
             name: "\(command.title): \(Self.makePreview(of: input.text))",
             icon: .systemSymbol(command.symbolName),
             kind: .aiCommand,
@@ -51,6 +95,13 @@ struct AICommandSource: CandidateSource {
                 LauncherAction(title: command.title, perform: { runCommand(command, input) })
             ]
         )
+    }
+
+    /// True when the shortcut of `command` is the dictionary prefix. The
+    /// shortcut rows come before the dictionary row, so Return runs the
+    /// command instead of the lookup.
+    static func overridesDictionaryLookup(_ command: AICommand) -> Bool {
+        command.keyword.lowercased() == DictionarySource.prefix.lowercased()
     }
 
     /// The words after `keyword` when the first query word equals it in any

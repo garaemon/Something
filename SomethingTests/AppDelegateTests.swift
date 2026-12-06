@@ -193,6 +193,41 @@ final class AppDelegateTests: XCTestCase {
         )
     }
 
+    func test_should_list_an_ai_command_shortcut_above_matching_applications() throws {
+        let applicationsDirectory = FileManager.default.temporaryDirectory
+            .appendingPathComponent(UUID().uuidString, isDirectory: true)
+        try FileManager.default.createDirectory(
+            at: applicationsDirectory.appendingPathComponent("Igloo.app"),
+            withIntermediateDirectories: true)
+        let suiteName = "AppDelegateTests.\(UUID().uuidString)"
+        let userDefaults = try XCTUnwrap(UserDefaults(suiteName: suiteName))
+        let appDelegate = makeAppDelegate()
+        appDelegate.applicationCatalog = ApplicationCatalog(searchDirectories: [applicationsDirectory])
+        appDelegate.settings = AppSettings(userDefaults: userDefaults)
+        appDelegate.settings.aiCommandKeywords[.proofreadEnglish] = "i"
+        appDelegate.captureSelection = {
+            CapturedSelection(sourceApplication: nil, text: "i has a pen")
+        }
+        addTeardownBlock { @MainActor in
+            appDelegate.window?.close()
+            userDefaults.removePersistentDomain(forName: suiteName)
+            try? FileManager.default.removeItem(at: applicationsDirectory)
+        }
+        let scanDelivered = expectation(description: "scan reaches the open launcher")
+        scanDelivered.assertForOverFulfill = false
+
+        appDelegate.openWindow()
+        let launcherViewModel = try XCTUnwrap(appDelegate.launcherViewModel)
+        launcherViewModel.query = "i"
+        let candidatesSubscription = launcherViewModel.$candidates.sink { candidates in
+            if candidates.contains(where: { $0.name == "Igloo" }) { scanDelivered.fulfill() }
+        }
+        wait(for: [scanDelivered], timeout: 5)
+        candidatesSubscription.cancel()
+
+        XCTAssertEqual(launcherViewModel.candidates.first?.name, "Proofread English: i has a pen")
+    }
+
     func test_should_skip_the_thinking_of_the_language_model() throws {
         let appDelegate = makeAppDelegate()
 

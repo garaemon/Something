@@ -41,6 +41,7 @@ final class AICommandCustomizationTests: XCTestCase {
                 AICommand.proofreadEnglish.replacingKeyword(with: "go"),
                 AICommand.translate.replacingKeyword(with: "go"),
             ],
+            match: .shortcut,
             selectedText: nil,
             runCommand: { _, _ in }
         )
@@ -53,6 +54,7 @@ final class AICommandCustomizationTests: XCTestCase {
     func test_should_list_a_renamed_command_for_the_text_after_its_new_keyword() {
         let source = AICommandSource(
             commands: [AICommand.proofreadEnglish.replacingKeyword(with: "eng")],
+            match: .shortcut,
             selectedText: nil,
             runCommand: { _, _ in }
         )

@@ -68,45 +68,47 @@ final class AICommandSourceTests: XCTestCase {
     }
 
     private func makeSource(
+        match: AICommandMatch,
         selectedText: String? = nil,
         runCommand: @escaping (AICommand, AICommandInput) -> Void = { _, _ in }
     ) -> AICommandSource {
         AICommandSource(
             commands: AICommand.builtInCommands,
+            match: match,
             selectedText: selectedText,
             runCommand: runCommand
         )
     }
 
     func test_should_list_nothing_for_an_empty_query() {
-        XCTAssertTrue(makeSource(selectedText: "i has a pen").makeCandidates(matching: "").isEmpty)
+        XCTAssertTrue(makeSource(match: .title, selectedText: "i has a pen").makeCandidates(matching: "").isEmpty)
     }
 
     func test_should_list_nothing_for_a_matching_query_without_a_selection() {
-        XCTAssertTrue(makeSource().makeCandidates(matching: "proof").isEmpty)
+        XCTAssertTrue(makeSource(match: .title).makeCandidates(matching: "proof").isEmpty)
     }
 
     func test_should_list_the_command_for_the_selection_when_the_title_matches() {
-        let candidates = makeSource(selectedText: "i has a pen").makeCandidates(matching: "proof")
+        let candidates = makeSource(match: .title, selectedText: "i has a pen").makeCandidates(matching: "proof")
 
         XCTAssertEqual(candidates.map(\.name), ["Proofread English: i has a pen"])
     }
 
     func test_should_tag_the_row_as_an_ai_command() {
-        let candidates = makeSource(selectedText: "i has a pen").makeCandidates(matching: "proof")
+        let candidates = makeSource(match: .title, selectedText: "i has a pen").makeCandidates(matching: "proof")
 
         XCTAssertEqual(candidates.map(\.kind), [.aiCommand])
     }
 
     func test_should_list_nothing_when_the_title_does_not_match() {
-        let source = makeSource(selectedText: "i has a pen")
+        let source = makeSource(match: .title, selectedText: "i has a pen")
 
         XCTAssertTrue(source.makeCandidates(matching: "safari").isEmpty)
     }
 
     func test_should_show_a_long_selection_on_one_shortened_line() throws {
         let selection = "first line\n" + String(repeating: "word ", count: 30)
-        let source = makeSource(selectedText: selection)
+        let source = makeSource(match: .title, selectedText: selection)
 
         let name = try XCTUnwrap(source.makeCandidates(matching: "proof").first?.name)
 
@@ -117,6 +119,7 @@ final class AICommandSourceTests: XCTestCase {
     func test_should_run_the_command_on_the_selection_as_selected() {
         var records: [RunRecord] = []
         let source = makeSource(
+            match: .title,
             selectedText: "i has a pen\n",
             runCommand: { records.append(RunRecord(keyword: $0.keyword, input: $1)) }
         )
@@ -129,6 +132,7 @@ final class AICommandSourceTests: XCTestCase {
     func test_should_run_the_command_on_the_text_after_the_keyword() {
         var records: [RunRecord] = []
         let source = makeSource(
+            match: .shortcut,
             selectedText: "ignored",
             runCommand: { records.append(RunRecord(keyword: $0.keyword, input: $1)) }
         )
@@ -142,6 +146,7 @@ final class AICommandSourceTests: XCTestCase {
     func test_should_narrow_to_the_selection_when_the_query_matches_the_title() {
         var records: [RunRecord] = []
         let source = makeSource(
+            match: .title,
             selectedText: "i has a pen",
             runCommand: { records.append(RunRecord(keyword: $0.keyword, input: $1)) }
         )
@@ -160,14 +165,30 @@ final class AICommandSourceTests: XCTestCase {
             promptTemplate: AIPromptTemplate(template: "{text}"),
             selectionActions: [.paste]
         )
-        let source = AICommandSource(commands: [command], selectedText: nil, runCommand: { _, _ in })
+        let source = AICommandSource(
+            commands: [command],
+            match: .shortcut,
+            selectedText: nil,
+            runCommand: { _, _ in }
+        )
 
         XCTAssertEqual(source.makeCandidates(matching: "fixup text").map(\.name), ["Fix: text"])
     }
 
+    // SwiftUI keeps the old row when the identifier stays, so the row showed
+    // "Proofread English: h" after typing "proofread has" past "proofread h".
+    func test_should_give_the_row_a_new_identifier_when_the_typed_text_changes() {
+        let source = makeSource(match: .shortcut)
+
+        let earlierRowID = source.makeCandidates(matching: "proofread h").first?.id
+        let laterRowID = source.makeCandidates(matching: "proofread has").first?.id
+
+        XCTAssertNotEqual(earlierRowID, laterRowID)
+    }
+
     func test_should_not_run_the_command_while_listing() {
         var runCount = 0
-        let source = makeSource(selectedText: "i has a pen", runCommand: { _, _ in runCount += 1 })
+        let source = makeSource(match: .title, selectedText: "i has a pen", runCommand: { _, _ in runCount += 1 })
 
         _ = source.makeCandidates(matching: "proof")
 
@@ -241,5 +262,64 @@ final class AICommandRunnerTests: XCTestCase {
         _ = viewModel.resultPanel?.performDefaultAction()
 
         XCTAssertEqual(copiedTexts, ["I have a pen."])
+    }
+}
+
+@MainActor
+final class AICommandMatchTests: XCTestCase {
+    private func makeSource(
+        match: AICommandMatch,
+        selectedText: String? = nil
+    ) -> AICommandSource {
+        AICommandSource(
+            commands: [AICommand.proofreadEnglish.replacingKeyword(with: "i")],
+            match: match,
+            selectedText: selectedText,
+            runCommand: { _, _ in }
+        )
+    }
+
+    func test_should_list_the_selection_for_the_shortcut_alone_as_a_shortcut_match() {
+        let source = makeSource(match: .shortcut, selectedText: "i has a pen")
+
+        XCTAssertEqual(
+            source.makeCandidates(matching: "i").map(\.name),
+            ["Proofread English: i has a pen"]
+        )
+    }
+
+    func test_should_not_list_the_shortcut_alone_as_a_title_match() {
+        let source = makeSource(match: .title, selectedText: "i has a pen")
+
+        XCTAssertTrue(source.makeCandidates(matching: "i").isEmpty)
+    }
+
+    func test_should_not_list_the_text_after_the_shortcut_as_a_title_match() {
+        let source = makeSource(match: .title)
+
+        XCTAssertTrue(source.makeCandidates(matching: "i has a pen").isEmpty)
+    }
+
+    func test_should_not_list_a_title_match_as_a_shortcut_match() {
+        let source = makeSource(match: .shortcut, selectedText: "i has a pen")
+
+        XCTAssertTrue(source.makeCandidates(matching: "proof").isEmpty)
+    }
+
+    func test_should_give_the_shortcut_and_title_sources_different_identifiers() {
+        XCTAssertNotEqual(
+            makeSource(match: .shortcut).sourceID,
+            makeSource(match: .title).sourceID
+        )
+    }
+
+    func test_should_report_a_shortcut_that_overrides_the_dictionary_in_any_case() {
+        let command = AICommand.translate.replacingKeyword(with: "D")
+
+        XCTAssertTrue(AICommandSource.overridesDictionaryLookup(command))
+    }
+
+    func test_should_not_report_a_shortcut_other_than_the_dictionary_prefix() {
+        XCTAssertFalse(AICommandSource.overridesDictionaryLookup(AICommand.translate))
     }
 }

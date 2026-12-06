@@ -32,6 +32,13 @@ struct AICommandSettingsSection: View {
                 Text("Another AI command has the same shortcut. The launcher lists both.")
                     .foregroundStyle(.orange)
             }
+            if overridesDictionaryLookup(command.id) {
+                Text(
+                    "The dictionary also starts with \"\(DictionarySource.prefix)\". "
+                        + "Return runs this command instead of the lookup."
+                )
+                .foregroundStyle(.orange)
+            }
             if hasInvalidKeyword(for: command.id) {
                 Text("A shortcut must be one word. \"\(command.keyword)\" works until then.")
                     .foregroundStyle(.orange)
@@ -43,6 +50,12 @@ struct AICommandSettingsSection: View {
 
     private func sharesKeyword(_ commandID: AICommandID) -> Bool {
         AICommand.findCommandsWithSharedKeywords(in: settings.aiCommands).contains(commandID)
+    }
+
+    private func overridesDictionaryLookup(_ commandID: AICommandID) -> Bool {
+        settings.aiCommands.contains { command in
+            command.id == commandID && AICommandSource.overridesDictionaryLookup(command)
+        }
     }
 
     private func hasInvalidKeyword(for commandID: AICommandID) -> Bool {
