@@ -34,6 +34,7 @@ final class TranslateCommandTests: XCTestCase {
     func test_should_list_translate_for_the_text_after_the_keyword() {
         let source = AICommandSource(
             commands: AICommand.builtInCommands,
+            match: .shortcut,
             selectedText: nil,
             runCommand: { _, _ in }
         )
@@ -47,6 +48,7 @@ final class TranslateCommandTests: XCTestCase {
     func test_should_list_translate_for_the_selection() {
         let source = AICommandSource(
             commands: AICommand.builtInCommands,
+            match: .title,
             selectedText: "おはよう",
             runCommand: { _, _ in }
         )

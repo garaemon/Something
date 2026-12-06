@@ -3,10 +3,15 @@ import os
 
 // The AI commands, which ask the local language model of the settings.
 extension AppDelegate {
-    /// The AI command rows of a launcher that opened over `selectedText`.
-    func makeAICommandSource(selectedText: String?) -> AICommandSource {
+    /// The AI command rows of `match` for a launcher that opened over
+    /// `selectedText`.
+    func makeAICommandSource(
+        matching match: AICommandMatch,
+        selectedText: String?
+    ) -> AICommandSource {
         AICommandSource(
             commands: settings.aiCommands,
+            match: match,
             selectedText: selectedText,
             runCommand: { [weak self] in self?.runAICommand($0, input: $1) }
         )

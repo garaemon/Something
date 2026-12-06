@@ -25,8 +25,10 @@ extension AppDelegate {
             return Self.makeApplicationSource(cachedApplications)
         case .repository:
             return Self.makeRepositorySource(repositoryLoader.cachedItems)
-        case .aiCommand:
-            return makeAICommandSource(selectedText: selection.text)
+        case .aiCommandShortcut:
+            return makeAICommandSource(matching: .shortcut, selectedText: selection.text)
+        case .aiCommandTitle:
+            return makeAICommandSource(matching: .title, selectedText: selection.text)
         case .settings:
             return SettingsSource(openSettings: { [weak self] in self?.openSettings() })
         case .scratch:

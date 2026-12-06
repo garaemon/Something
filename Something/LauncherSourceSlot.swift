@@ -7,13 +7,16 @@ enum LauncherSourceSlot: CaseIterable {
     case unitConversion
     // A quicklink the user named comes before partial matches, so that `gh` opens it.
     case quicklink
+    // A shortcut is often one letter, which most names contain, so its rows
+    // come before every partial match. A `d` shortcut also beats the dictionary.
+    case aiCommandShortcut
     case dictionary
     case window
     case application
     case repository
     // The title match takes partial words, such as `e`, which would push
     // windows and applications down if the rows came first.
-    case aiCommand
+    case aiCommandTitle
     // The commands match only their own names, so they would sit below up to
     // 50 file rows if they came after the files.
     case settings
