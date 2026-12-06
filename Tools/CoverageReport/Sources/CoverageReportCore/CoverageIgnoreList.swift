@@ -9,9 +9,12 @@ public struct CoverageIgnoreList: Equatable, Sendable {
     }
 
     /// Reads one glob per line, skipping empty lines and lines that start with `#`.
+    ///
+    /// Whitespace around a glob is dropped, so that CRLF line endings and trailing spaces do not
+    /// keep it from matching.
     public init(parsing text: String) {
-        self.globs = text.split(separator: "\n")
-            .map(String.init)
+        self.globs = text.split(whereSeparator: \.isNewline)
+            .map { $0.trimmingCharacters(in: .whitespaces) }
             .filter { !$0.isEmpty && !$0.hasPrefix("#") }
     }
 

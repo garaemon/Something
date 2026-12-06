@@ -41,3 +41,11 @@ import Testing
 @Test func should_match_nothing_without_globs() {
     #expect(!CoverageIgnoreList(globs: []).contains(path: repositoryPath("Something/A.swift")))
 }
+
+@Test func should_trim_whitespace_and_carriage_returns() {
+    let ignoreList = CoverageIgnoreList(
+        parsing: "Something/A.swift \r\n  # A comment after spaces.\r\n\t\r\nSomething/B.swift\r\n"
+    )
+
+    #expect(ignoreList.globs == ["Something/A.swift", "Something/B.swift"])
+}
