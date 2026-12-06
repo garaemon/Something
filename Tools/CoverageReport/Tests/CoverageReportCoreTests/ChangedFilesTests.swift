@@ -159,3 +159,59 @@ import Testing
 @Test func should_return_nothing_for_empty_diff() {
     #expect(parseChangedFiles(unifiedDiff: "").isEmpty)
 }
+
+@Test func should_strip_tab_that_git_appends_to_path_with_space() {
+    let diff = """
+        --- a/Something/My File.swift\t
+        +++ b/Something/My File.swift\t
+        @@ -1,0 +2 @@
+        +a
+        """
+
+    let changedFiles = parseChangedFiles(unifiedDiff: diff)
+
+    #expect(
+        changedFiles == [ChangedFile(path: repositoryPath("Something/My File.swift"), lines: [2])]
+    )
+}
+
+@Test func should_count_only_added_lines_of_hunk_with_context() {
+    let diff = """
+        --- a/Something/A.swift
+        +++ b/Something/A.swift
+        @@ -2,5 +2,5 @@
+        -b
+        +B
+         c
+         d
+         e
+        -f
+        +F
+        --- a/Something/B.swift
+        +++ b/Something/B.swift
+        @@ -1,0 +2 @@
+        +g
+        """
+
+    let changedFiles = parseChangedFiles(unifiedDiff: diff)
+
+    #expect(
+        changedFiles == [
+            ChangedFile(path: repositoryPath("Something/A.swift"), lines: [2, 6]),
+            ChangedFile(path: repositoryPath("Something/B.swift"), lines: [2]),
+        ]
+    )
+}
+
+@Test func should_unquote_path_that_git_quotes() {
+    let diff = """
+        --- "a/Something/Say \\"Hi\\"\\\\\\303\\251.swift"
+        +++ "b/Something/Say \\"Hi\\"\\\\\\303\\251.swift"
+        @@ -1,0 +2 @@
+        +a
+        """
+
+    let changedFiles = parseChangedFiles(unifiedDiff: diff)
+
+    #expect(changedFiles.map(\.path.description) == ["Something/Say \"Hi\"\\\u{E9}.swift"])
+}
