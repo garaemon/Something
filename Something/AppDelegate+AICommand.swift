@@ -17,6 +17,22 @@ extension AppDelegate {
         )
     }
 
+    /// Opens the launcher and runs the command of `commandID` on the
+    /// selection of the application in front. Without a selection, types the
+    /// keyword of the command, so that the user can type the text instead.
+    func runAICommandFromHotKey(_ commandID: AICommandID) {
+        openWindow(capturingSelectionWith: captureSelectionWithCopyFallback)
+        guard let launcherViewModel,
+            let command = settings.aiCommands.first(where: { $0.id == commandID })
+        else { return }
+        let selectedText = launcherViewModel.capturedSelection.text ?? ""
+        guard !selectedText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
+            launcherViewModel.query = command.keyword + " "
+            return
+        }
+        runAICommand(command, input: .selection(selectedText))
+    }
+
     /// Streams the answer of `command` for `input` into the result panel of
     /// the open launcher.
     func runAICommand(_ command: AICommand, input: AICommandInput) {

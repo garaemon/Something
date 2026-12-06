@@ -228,6 +228,43 @@ final class AppDelegateTests: XCTestCase {
         XCTAssertEqual(launcherViewModel.candidates.first?.name, "Proofread English: i has a pen")
     }
 
+    func test_should_run_ai_command_hot_key_on_selection_copied_from_front_application()
+        throws
+    {
+        let suiteName = "AppDelegateTests.\(UUID().uuidString)"
+        let userDefaults = try XCTUnwrap(UserDefaults(suiteName: suiteName))
+        let appDelegate = makeAppDelegate()
+        appDelegate.settings = AppSettings(userDefaults: userDefaults)
+        // A base URL that is not a URL fails without reaching a server.
+        appDelegate.settings.llmBaseURL = "not a url"
+        appDelegate.captureSelectionWithCopyFallback = {
+            CapturedSelection(sourceApplication: nil, text: "i has a pen")
+        }
+        addTeardownBlock { @MainActor in
+            appDelegate.window?.close()
+            userDefaults.removePersistentDomain(forName: suiteName)
+        }
+
+        appDelegate.run(.runAICommand(.proofreadEnglish))
+
+        XCTAssertEqual(appDelegate.launcherViewModel?.resultPanel?.sourceText, "i has a pen")
+    }
+
+    func test_should_type_ai_command_keyword_when_hot_key_finds_no_selection() throws {
+        let suiteName = "AppDelegateTests.\(UUID().uuidString)"
+        let userDefaults = try XCTUnwrap(UserDefaults(suiteName: suiteName))
+        let appDelegate = makeAppDelegate()
+        appDelegate.settings = AppSettings(userDefaults: userDefaults)
+        addTeardownBlock { @MainActor in
+            appDelegate.window?.close()
+            userDefaults.removePersistentDomain(forName: suiteName)
+        }
+
+        appDelegate.run(.runAICommand(.translate))
+
+        XCTAssertEqual(appDelegate.launcherViewModel?.query, "translate ")
+    }
+
     func test_should_skip_the_thinking_of_the_language_model() throws {
         let appDelegate = makeAppDelegate()
 

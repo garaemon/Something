@@ -62,4 +62,31 @@ final class HotKeyCommandCodingTests: XCTestCase {
 
         XCTAssertEqual(decoded.compactMap(\.binding).map(\.command), [.openScratch])
     }
+    func test_should_round_trip_ai_command() throws {
+        let binding = HotKeyBinding(keyCombo: combo, command: .runAICommand(.translate))
+
+        let data = try JSONEncoder().encode(binding)
+        let decoded = try JSONDecoder().decode(HotKeyBinding.self, from: data)
+
+        XCTAssertEqual(decoded, binding)
+    }
+
+    func test_should_decode_stored_ai_command_shape() throws {
+        let json = #"{"runAICommand":"proofreadEnglish"}"#
+
+        let decoded = try JSONDecoder().decode(HotKeyCommand.self, from: Data(json.utf8))
+
+        XCTAssertEqual(decoded, .runAICommand(.proofreadEnglish))
+    }
+
+    func test_should_reject_unknown_ai_command() {
+        let json = #"{"runAICommand":"summarize"}"#
+
+        XCTAssertThrowsError(
+            try JSONDecoder().decode(HotKeyCommand.self, from: Data(json.utf8)))
+    }
+
+    func test_should_title_ai_command_by_its_command() {
+        XCTAssertEqual(HotKeyCommand.runAICommand(.proofreadEnglish).title, "Proofread English")
+    }
 }
