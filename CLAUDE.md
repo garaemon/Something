@@ -131,6 +131,18 @@ For a worktree created before the hooks, link the file by hand:
 mise run link-local-config
 ```
 
+## Coding Standards
+
+### File Paths
+
+Do not pass a file path around as a `String`. Pick the type by the kind of path:
+
+- An absolute path is a file `URL`. Foundation APIs such as `FileManager` and `Process` take one.
+- A path relative to a known root is a domain type that wraps `FilePath` (`import System`), such as `RepositoryPath` in `Tools/CoverageReport`. Its initializer rejects an empty or absolute path, so that the two kinds never mix.
+
+Convert a path to its type where it enters the program, such as a command-line argument or the output of git or xccov. Resolve a relative command-line path against the current directory at that point.
+Turn a path back into a `String` only at the edge, such as Markdown output, `fnmatch`, or the arguments of a process.
+
 ## Architecture
 
 ### Core Components
