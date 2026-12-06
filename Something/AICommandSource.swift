@@ -41,9 +41,19 @@ struct AICommandSource: CandidateSource {
             .isEmpty
     }
 
+    // The input is part of the row identity: SwiftUI keeps a row whose
+    // identifier stays, so the row would show the text typed a keystroke ago.
+    private struct RowItem: Hashable {
+        let commandID: AICommandID
+        let input: AICommandInput
+    }
+
     private func makeCandidate(_ command: AICommand, input: AICommandInput) -> LauncherCandidate {
         LauncherCandidate(
-            id: LauncherCandidateID(sourceID: sourceID, item: command.id.rawValue),
+            id: LauncherCandidateID(
+                sourceID: sourceID,
+                item: RowItem(commandID: command.id, input: input)
+            ),
             name: "\(command.title): \(Self.makePreview(of: input.text))",
             icon: .systemSymbol(command.symbolName),
             kind: .aiCommand,

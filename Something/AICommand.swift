@@ -1,7 +1,7 @@
 import Foundation
 
 /// The text that an AI command works on, and where the text came from.
-enum AICommandInput: Equatable {
+enum AICommandInput: Hashable {
     /// The text selected in the application that was in front before the
     /// launcher opened, with its whitespace as selected.
     case selection(String)

@@ -165,6 +165,17 @@ final class AICommandSourceTests: XCTestCase {
         XCTAssertEqual(source.makeCandidates(matching: "fixup text").map(\.name), ["Fix: text"])
     }
 
+    // SwiftUI keeps the old row when the identifier stays, so the row showed
+    // "Proofread English: h" after typing "proofread has" past "proofread h".
+    func test_should_give_the_row_a_new_identifier_when_the_typed_text_changes() {
+        let source = makeSource()
+
+        let earlierRowID = source.makeCandidates(matching: "proofread h").first?.id
+        let laterRowID = source.makeCandidates(matching: "proofread has").first?.id
+
+        XCTAssertNotEqual(earlierRowID, laterRowID)
+    }
+
     func test_should_not_run_the_command_while_listing() {
         var runCount = 0
         let source = makeSource(selectedText: "i has a pen", runCommand: { _, _ in runCount += 1 })
