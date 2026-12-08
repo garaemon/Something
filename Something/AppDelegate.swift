@@ -104,6 +104,8 @@ class AppDelegate: NSObject, NSApplicationDelegate {
         refreshApplicationsInBackground()
         repositoryLoader.refresh()
         fileLoader.refresh()
+        // Parsed off the main thread, so that the first launcher open does not wait.
+        DispatchQueue.global(qos: .utility).async { _ = EmojiIndex.bundled }
         startObservingSettings()
     }
 

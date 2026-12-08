@@ -11,6 +11,9 @@ enum LauncherSourceSlot: CaseIterable {
     // come before every partial match. A `d` shortcut also beats the dictionary.
     case aiCommandShortcut
     case dictionary
+    // Only `emoji` or a `:` prefix lists emoji, so their rows sit with the
+    // other keyword rows.
+    case emoji
     case window
     case application
     case repository

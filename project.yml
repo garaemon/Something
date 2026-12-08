@@ -41,6 +41,11 @@ targets:
       # The MIT license of pocketpy asks the app to carry its copyright notice.
       - path: ThirdParty/pocketpy/LICENSE
         buildPhase: resources
+      # The emoji catalog of the launcher and the Unicode license that it carries.
+      - path: ThirdParty/unicode-emoji/emoji.tsv
+        buildPhase: resources
+      - path: ThirdParty/unicode-emoji/UNICODE-LICENSE.txt
+        buildPhase: resources
     dependencies:
       - package: HotKey
     settings:
