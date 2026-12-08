@@ -20,7 +20,13 @@ extension AppDelegate {
     /// Opens the launcher and runs the command of `commandID` on the
     /// selection of the application in front. Without a selection, types the
     /// keyword of the command, so that the user can type the text instead.
+    /// An open launcher only comes to the front, because its selection is
+    /// stale and its query belongs to the user.
     func runAICommandFromHotKey(_ commandID: AICommandID) {
+        if let window, window.isVisible {
+            openWindow()
+            return
+        }
         openWindow(capturingSelectionWith: captureSelectionWithCopyFallback)
         guard let launcherViewModel,
             let command = settings.aiCommands.first(where: { $0.id == commandID })

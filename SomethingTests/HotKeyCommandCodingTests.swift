@@ -62,6 +62,7 @@ final class HotKeyCommandCodingTests: XCTestCase {
 
         XCTAssertEqual(decoded.compactMap(\.binding).map(\.command), [.openScratch])
     }
+
     func test_should_round_trip_ai_command() throws {
         let binding = HotKeyBinding(keyCombo: combo, command: .runAICommand(.translate))
 
