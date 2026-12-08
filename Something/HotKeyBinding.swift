@@ -10,9 +10,14 @@ enum HotKeyCommand: Codable, Hashable {
     case openScratch
     case openSettings
     case openApplication(ApplicationTarget)
+    /// Runs an AI command on the selection of the application in front.
+    case runAICommand(AICommandID)
 
     /// The commands that carry no data, in the order of the command picker.
     static let plainCommands: [HotKeyCommand] = [.openLauncher, .openScratch, .openSettings]
+
+    /// The AI commands, in the order of the command picker.
+    static let aiCommands: [HotKeyCommand] = AICommandID.allCases.map { .runAICommand($0) }
 
     /// The name that the settings window shows in the command picker.
     var title: String {
@@ -21,6 +26,7 @@ enum HotKeyCommand: Codable, Hashable {
         case .openScratch: return "Open Python Scratch"
         case .openSettings: return "Open Settings"
         case .openApplication(let target): return "Open \(target.name)"
+        case .runAICommand(let commandID): return AICommand.findBuiltInCommand(commandID).title
         }
     }
 
@@ -30,11 +36,13 @@ enum HotKeyCommand: Codable, Hashable {
         case .openScratch: return "openScratch"
         case .openSettings: return "openSettings"
         case .openApplication: return "openApplication"
+        case .runAICommand: return "runAICommand"
         }
     }
 
-    private enum ApplicationKeys: String, CodingKey {
+    private enum PayloadKeys: String, CodingKey {
         case openApplication
+        case runAICommand
     }
 
     init(from decoder: Decoder) throws {
@@ -47,7 +55,11 @@ enum HotKeyCommand: Codable, Hashable {
             self = command
             return
         }
-        let container = try decoder.container(keyedBy: ApplicationKeys.self)
+        let container = try decoder.container(keyedBy: PayloadKeys.self)
+        if container.contains(.runAICommand) {
+            self = .runAICommand(try container.decode(AICommandID.self, forKey: .runAICommand))
+            return
+        }
         self = .openApplication(
             try container.decode(ApplicationTarget.self, forKey: .openApplication)
         )
@@ -56,8 +68,11 @@ enum HotKeyCommand: Codable, Hashable {
     func encode(to encoder: Encoder) throws {
         switch self {
         case .openApplication(let target):
-            var container = encoder.container(keyedBy: ApplicationKeys.self)
+            var container = encoder.container(keyedBy: PayloadKeys.self)
             try container.encode(target, forKey: .openApplication)
+        case .runAICommand(let commandID):
+            var container = encoder.container(keyedBy: PayloadKeys.self)
+            try container.encode(commandID, forKey: .runAICommand)
         case .openLauncher, .openScratch, .openSettings:
             var container = encoder.singleValueContainer()
             try container.encode(plainName)

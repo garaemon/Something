@@ -56,6 +56,10 @@ class AppDelegate: NSObject, NSApplicationDelegate {
     // launcher never posts a synthetic Cmd+C to the developer's desktop;
     // applicationDidFinishLaunching installs the real capturer.
     var captureSelection: () -> CapturedSelection = { .empty }
+    // Like `captureSelection`, plus a synthetic Cmd+C for applications that
+    // expose no Accessibility selection. Only a direct command hot key uses it,
+    // because the copy delays the window by up to about 0.8 s.
+    var captureSelectionWithCopyFallback: () -> CapturedSelection = { .empty }
     // Lists the models of the language model server for the settings window. The
     // default lists none, so that a test that opens the settings never reaches a
     // server; applicationDidFinishLaunching installs the real request.
@@ -93,6 +97,9 @@ class AppDelegate: NSObject, NSApplicationDelegate {
     func applicationDidFinishLaunching(_ aNotification: Notification) {
         let selectionCapturer = SelectionCapturer.makeDefault()
         captureSelection = { selectionCapturer.captureSelection(fallback: .none) }
+        captureSelectionWithCopyFallback = {
+            selectionCapturer.captureSelection(fallback: .copyKey)
+        }
         fetchLLMModelNames = { try await LLMModelLister(baseURL: $0).fetchModelNames() }
         refreshApplicationsInBackground()
         repositoryLoader.refresh()
@@ -144,6 +151,12 @@ class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     func openWindow() {
+        openWindow(capturingSelectionWith: captureSelection)
+    }
+
+    /// Opens the launcher over the selection that `capture` reads, or brings
+    /// the open launcher to the front without reading it.
+    func openWindow(capturingSelectionWith capture: () -> CapturedSelection) {
         revealPendingLauncher?()
         if let existingWindow = window, existingWindow.isVisible {
             NSApplication.shared.activate()
@@ -153,7 +166,7 @@ class AppDelegate: NSObject, NSApplicationDelegate {
 
         // Read before the window takes the key focus, which hides the
         // frontmost application and its selection.
-        let selectionBeforeOpening = captureSelection()
+        let selectionBeforeOpening = capture()
         let targetScreen = launcherTargetScreen()
         let newWindow = NSWindow(
             contentRect: NSRect(origin: .zero, size: LauncherView.minimumSize),

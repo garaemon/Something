@@ -15,6 +15,7 @@ struct LauncherView: View {
     let dismiss: () -> Void
     let copyText: (String) -> Void
     @FocusState private var isQueryFieldFocused: Bool
+    @State private var querySelection: TextSelection?
 
     var body: some View {
         VStack(spacing: 0) {
@@ -22,7 +23,8 @@ struct LauncherView: View {
                 viewModel.isShowingActions
                     ? "Actions for \(viewModel.actionTarget?.name ?? "")"
                     : "Window, Application, Repository, File, or Web Search",
-                text: viewModel.isShowingActions ? $viewModel.actionQuery : $viewModel.query
+                text: viewModel.isShowingActions ? $viewModel.actionQuery : $viewModel.query,
+                selection: $querySelection
             )
             .textFieldStyle(.plain)
             .font(.title2)
@@ -54,7 +56,15 @@ struct LauncherView: View {
         // onAppear assignment is deferred because SwiftUI ignores a focus change
         // before the window becomes key, and onAppear runs earlier than that.
         .defaultFocus($isQueryFieldFocused, true)
-        .onAppear { DispatchQueue.main.async { isQueryFieldFocused = true } }
+        // Put the caret at the end of the query. A focused NSTextField selects
+        // its whole text, and the first key would replace a prefilled query,
+        // such as the keyword that an AI command hot key types.
+        .onAppear {
+            DispatchQueue.main.async {
+                isQueryFieldFocused = true
+                querySelection = TextSelection(insertionPoint: viewModel.query.endIndex)
+            }
+        }
     }
 
     private var candidateList: some View {
