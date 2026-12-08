@@ -16,6 +16,16 @@ final class AICommandTests: XCTestCase {
         XCTAssertEqual(prompt, "Japanese: say {targetLanguage}")
     }
 
+    func test_should_name_the_target_language_of_the_language_pair() throws {
+        let pair = try XCTUnwrap(
+            TranslationLanguagePair(nativeLanguage: .english, foreignLanguage: .german))
+
+        let prompt = AIPromptTemplate(template: "{targetLanguage}")
+            .render(text: "Good morning, how are you today?", languagePair: pair)
+
+        XCTAssertEqual(prompt, "German")
+    }
+
     func test_should_put_the_trimmed_text_in_place_of_the_placeholder() {
         let template = AIPromptTemplate(template: "Fix this:\n{text}\nThanks")
 
@@ -208,6 +218,19 @@ final class AICommandRunnerTests: XCTestCase {
             .run(command, input: .selection("i has a pen"), in: LauncherViewModel(sources: []))
 
         XCTAssertEqual(provider.prompts, [command.promptTemplate.render(text: "i has a pen")])
+    }
+
+    func test_should_render_the_prompt_with_the_language_pair_of_the_runner() throws {
+        let provider = FakeLLMProvider(chunks: [])
+        let pair = try XCTUnwrap(
+            TranslationLanguagePair(nativeLanguage: .english, foreignLanguage: .german))
+        let command = AICommand.translate.replacingPromptTemplate(
+            with: AIPromptTemplate(template: "{targetLanguage}: {text}"))
+
+        AICommandRunner(provider: provider, copyText: { _ in }, languagePair: pair)
+            .run(command, input: .typed("Good morning"), in: LauncherViewModel(sources: []))
+
+        XCTAssertEqual(provider.prompts, ["German: Good morning"])
     }
 
     func test_should_stream_the_answer_into_a_panel_titled_by_the_command() async {

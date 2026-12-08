@@ -371,4 +371,40 @@ final class AppSettingsTests: XCTestCase {
         XCTAssertEqual(settings.llmBaseURL, AppSettings.defaultLLMBaseURL)
         XCTAssertEqual(settings.llmModelName, "")
     }
+    func test_should_translate_between_japanese_and_english_when_nothing_is_saved() {
+        let settings = AppSettings(userDefaults: makeUserDefaults())
+
+        XCTAssertEqual(settings.translationLanguagePair, .japaneseEnglish)
+    }
+
+    func test_should_restore_saved_translation_language_pair() throws {
+        let userDefaults = makeUserDefaults()
+        let pair = try XCTUnwrap(
+            TranslationLanguagePair(nativeLanguage: .english, foreignLanguage: .french))
+        AppSettings(userDefaults: userDefaults).translationLanguagePair = pair
+
+        let restoredSettings = AppSettings(userDefaults: userDefaults)
+
+        XCTAssertEqual(restoredSettings.translationLanguagePair, pair)
+    }
+
+    func test_should_fall_back_to_the_default_pair_for_a_saved_pair_of_one_language() {
+        let userDefaults = makeUserDefaults()
+        userDefaults.set("english", forKey: "translationNativeLanguage")
+        userDefaults.set("english", forKey: "translationForeignLanguage")
+
+        let settings = AppSettings(userDefaults: userDefaults)
+
+        XCTAssertEqual(settings.translationLanguagePair, .japaneseEnglish)
+    }
+
+    func test_should_restore_the_default_translation_language_pair() throws {
+        let settings = AppSettings(userDefaults: makeUserDefaults())
+        settings.translationLanguagePair = try XCTUnwrap(
+            TranslationLanguagePair(nativeLanguage: .english, foreignLanguage: .french))
+
+        settings.resetToDefaults()
+
+        XCTAssertEqual(settings.translationLanguagePair, .japaneseEnglish)
+    }
 }

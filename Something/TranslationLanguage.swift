@@ -1,14 +1,60 @@
 import Foundation
+import NaturalLanguage
 
-/// A language that the dictionary and the AI commands translate between.
-enum TranslationLanguage: Equatable {
+/// A language that the dictionary and the AI commands translate between. The
+/// raw value keys the language in the saved settings.
+enum TranslationLanguage: String, CaseIterable {
     case english
     case japanese
+    case simplifiedChinese
+    case traditionalChinese
+    case korean
+    case french
+    case german
+    case spanish
+    case italian
+    case portuguese
+    case russian
 
+    /// The English name, which the prompt and the settings window show.
     var name: String {
         switch self {
         case .english: "English"
         case .japanese: "Japanese"
+        case .simplifiedChinese: "Simplified Chinese"
+        case .traditionalChinese: "Traditional Chinese"
+        case .korean: "Korean"
+        case .french: "French"
+        case .german: "German"
+        case .spanish: "Spanish"
+        case .italian: "Italian"
+        case .portuguese: "Portuguese"
+        case .russian: "Russian"
+        }
+    }
+
+    var naturalLanguage: NLLanguage {
+        switch self {
+        case .english: .english
+        case .japanese: .japanese
+        case .simplifiedChinese: .simplifiedChinese
+        case .traditionalChinese: .traditionalChinese
+        case .korean: .korean
+        case .french: .french
+        case .german: .german
+        case .spanish: .spanish
+        case .italian: .italian
+        case .portuguese: .portuguese
+        case .russian: .russian
+        }
+    }
+
+    /// True for a language written with the Chinese characters that
+    /// Japanese shares, so that the script alone cannot tell it from Japanese.
+    var sharesJapaneseScript: Bool {
+        switch self {
+        case .japanese, .simplifiedChinese, .traditionalChinese: true
+        case .english, .korean, .french, .german, .spanish, .italian, .portuguese, .russian: false
         }
     }
 
@@ -18,20 +64,18 @@ enum TranslationLanguage: Equatable {
         word.unicodeScalars.contains(where: isJapaneseScript) ? .english : .japanese
     }
 
-    /// The language to translate a sentence or a paragraph into: English
-    /// when Japanese script outweighs the letters of other scripts, such as
-    /// Latin, Japanese otherwise.
+    /// True when Japanese script outweighs the letters of other scripts,
+    /// such as Latin, in a sentence or a paragraph.
     ///
     /// A whole text can mix scripts, such as an English sentence with a
     /// Japanese name, so the more common script wins instead of any kana or
     /// kanji.
-    static func targetLanguage(forText text: String) -> TranslationLanguage {
+    static func isMostlyJapanese(_ text: String) -> Bool {
         let japaneseCount = text.unicodeScalars.filter(isJapaneseScript).count
         let otherScriptLetterCount = text.unicodeScalars.filter {
             !isJapaneseScript($0) && $0.properties.isAlphabetic
         }.count
-        let weightedJapaneseCount = japaneseCount * japaneseCharacterWeight
-        return weightedJapaneseCount > otherScriptLetterCount ? .english : .japanese
+        return japaneseCount * japaneseCharacterWeight > otherScriptLetterCount
     }
 
     /// The number of letters of another script that one kana or kanji counts

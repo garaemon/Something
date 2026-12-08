@@ -70,6 +70,7 @@ struct SettingsView: View {
             fileFoldersSection
             LanguageModelSettingsSection(settings: settings, fetchModelNames: fetchLLMModelNames)
             AICommandSettingsSection(settings: settings)
+            TranslationSettingsSection(settings: settings)
             Section {
                 HStack {
                     Spacer()
