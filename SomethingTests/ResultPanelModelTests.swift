@@ -231,6 +231,12 @@ final class ResultPanelChangeTests: XCTestCase {
         XCTAssertNil(model.changes)
     }
 
+    func test_should_list_no_changes_for_an_unchanged_answer() async {
+        let model = await makeFinishedModel(changeBaseText: "I have a pen.", answer: "I have a pen.\n")
+
+        XCTAssertNil(model.changes)
+    }
+
     func test_should_list_no_changes_without_a_base_text() async {
         let model = await makeFinishedModel(changeBaseText: nil, answer: "i have")
 

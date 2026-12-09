@@ -42,8 +42,8 @@ struct ResultAction: Identifiable {
 final class ResultPanelModel: ObservableObject {
     @Published private(set) var state = ResultPanelState.idle
     /// What the finished answer changed in `changeBaseText`, for the view to
-    /// highlight. Nil before the answer finishes, without a base text, and
-    /// for texts too long to compare.
+    /// highlight. Nil before the answer finishes, without a base text, for an
+    /// answer equal to the base text, and for texts too long to compare.
     @Published private(set) var changes: [TextChange]?
 
     let title: String
@@ -162,8 +162,19 @@ final class ResultPanelModel: ObservableObject {
             let changes = await Task.detached(priority: .userInitiated) {
                 WordDiff.makeChanges(from: original, to: revised)
             }.value
-            guard !Task.isCancelled else { return }
+            guard !Task.isCancelled, let changes, Self.containsEdits(changes) else { return }
             self?.changes = changes
+        }
+    }
+
+    // An answer equal to the input has nothing to highlight, and the plain
+    // text stays selectable.
+    private static func containsEdits(_ changes: [TextChange]) -> Bool {
+        changes.contains { change in
+            switch change {
+            case .unchanged: false
+            case .inserted, .removed: true
+            }
         }
     }
 }
