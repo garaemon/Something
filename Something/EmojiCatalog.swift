@@ -18,19 +18,29 @@ enum EmojiCatalog {
     /// Japanese name, and its keywords joined by " | ", separated by tabs.
     /// Skips a line without a name.
     static func parse(_ text: String) -> [Emoji] {
-        text.split(whereSeparator: \.isNewline).compactMap { line in
-            let fields = line.split(separator: "\t", omittingEmptySubsequences: false)
-            guard fields.count >= 2, !fields[0].isEmpty, !fields[1].isEmpty else { return nil }
-            let keywords =
-                fields.count > 3
-                ? fields[3].components(separatedBy: " | ").filter { !$0.isEmpty } : []
-            return Emoji(
-                text: String(fields[0]),
-                name: String(fields[1]),
-                japaneseName: fields.count > 2 ? String(fields[2]) : "",
-                keywords: keywords
-            )
+        text.split(whereSeparator: \.isNewline).compactMap(parseLine)
+    }
+
+    private enum Column: Int {
+        case text, name, japaneseName, keywords
+    }
+
+    /// A missing trailing column reads as empty.
+    private static func parseLine(_ line: Substring) -> Emoji? {
+        let fields = line.split(separator: "\t", omittingEmptySubsequences: false)
+        func readField(_ column: Column) -> String {
+            guard fields.indices.contains(column.rawValue) else { return "" }
+            return String(fields[column.rawValue])
         }
+        let emojiText = readField(.text)
+        let name = readField(.name)
+        guard !emojiText.isEmpty, !name.isEmpty else { return nil }
+        return Emoji(
+            text: emojiText,
+            name: name,
+            japaneseName: readField(.japaneseName),
+            keywords: readField(.keywords).components(separatedBy: " | ").filter { !$0.isEmpty }
+        )
     }
 
     /// The emoji of the `emoji.tsv` resource in `bundle`, or none when the
