@@ -293,10 +293,18 @@ class ChangedLinesTest(unittest.TestCase):
         self.assertEqual(self.run_main("HEAD", "50").status, ExitStatus.SUCCESS)
 
     def test_should_fail_when_diff_cover_fails(self) -> None:
-        with contextlib.redirect_stderr(io.StringIO()):
+        error_output = io.StringIO()
+        with contextlib.redirect_stderr(error_output):
             status = self.run_main("no-such-ref", "80").status
 
         self.assertEqual(status, ExitStatus.FAILURE)
+
+    def test_should_report_error_of_failed_command_in_its_own_output(self) -> None:
+        error_output = io.StringIO()
+        with contextlib.redirect_stderr(error_output):
+            self.run_main("no-such-ref", "80")
+
+        self.assertIn("no-such-ref", error_output.getvalue())
 
     def test_should_print_sections_in_order_with_verdict(self) -> None:
         lines = self.run_main("HEAD", "51").lines

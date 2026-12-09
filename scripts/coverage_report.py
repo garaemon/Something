@@ -124,7 +124,10 @@ def main(arguments: Sequence[str]) -> int:
         return ExitStatus.USAGE
     try:
         report = build_report(options)
-    except (subprocess.CalledProcessError, OSError, ValueError) as error:
+    except subprocess.CalledProcessError as error:
+        print(f"coverage_report.py: {error}\n{error.stderr}", file=sys.stderr)
+        return ExitStatus.FAILURE
+    except (OSError, ValueError) as error:
         print(f"coverage_report.py: {error}", file=sys.stderr)
         return ExitStatus.FAILURE
     sys.stdout.write("\n".join(report.lines) + "\n")
@@ -197,10 +200,14 @@ def run_xccov(arguments: Sequence[str]) -> str:
 
 
 def run_command(arguments: Sequence[str], directory: Path) -> str:
-    """Returns the standard output. Raises CalledProcessError for a nonzero status."""
-    return subprocess.run(
-        arguments, cwd=directory, check=True, stdout=subprocess.PIPE, text=True
-    ).stdout
+    """Returns the standard output, and passes the standard error on after a success.
+
+    Raises CalledProcessError, which holds the standard error, for a nonzero status, so
+    that main reports the error once instead of a child's traceback leaking out.
+    """
+    completed = subprocess.run(arguments, cwd=directory, capture_output=True, text=True, check=True)
+    sys.stderr.write(completed.stderr)
+    return completed.stdout
 
 
 def find_repository_root() -> Path:
