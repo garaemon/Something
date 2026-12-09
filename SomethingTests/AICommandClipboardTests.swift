@@ -29,7 +29,7 @@ final class AICommandClipboardTests: XCTestCase {
     }
 
     func test_should_list_the_clipboard_for_the_keyword_alone_without_a_selection() {
-        let candidates = makeSource().makeCandidates(matching: "proofread")
+        let candidates = makeSource().makeCandidates(matching: "proofread ")
 
         XCTAssertEqual(candidates.map(\.name), ["Proofread English (Clipboard): i has a pen"])
     }
@@ -38,7 +38,7 @@ final class AICommandClipboardTests: XCTestCase {
         var records: [RunRecord] = []
         let source = makeSource(runCommand: { records.append(RunRecord(keyword: $0.keyword, input: $1)) })
 
-        source.makeCandidates(matching: "proofread").first?.actions.first?.perform()
+        source.makeCandidates(matching: "proofread ").first?.actions.first?.perform()
 
         XCTAssertEqual(records, [RunRecord(keyword: "proofread", input: .clipboard("i has a pen"))])
     }
@@ -46,20 +46,20 @@ final class AICommandClipboardTests: XCTestCase {
     func test_should_prefer_the_selection_over_the_clipboard() {
         let source = makeSource(selectedText: "she go home")
 
-        XCTAssertEqual(source.makeCandidates(matching: "proofread").map(\.name), ["Proofread English: she go home"])
+        XCTAssertEqual(source.makeCandidates(matching: "proofread ").map(\.name), ["Proofread English: she go home"])
     }
 
     func test_should_prefer_the_clipboard_over_a_blank_selection() {
         let source = makeSource(selectedText: "  \n")
 
         XCTAssertEqual(
-            source.makeCandidates(matching: "proofread").map(\.name),
+            source.makeCandidates(matching: "proofread ").map(\.name),
             ["Proofread English (Clipboard): i has a pen"]
         )
     }
 
     func test_should_list_nothing_for_the_keyword_alone_with_a_blank_clipboard() {
-        XCTAssertTrue(makeSource(clipboardText: " \n").makeCandidates(matching: "proofread").isEmpty)
+        XCTAssertTrue(makeSource(clipboardText: " \n").makeCandidates(matching: "proofread ").isEmpty)
     }
 
     func test_should_prefer_the_typed_text_over_the_clipboard() {
@@ -69,7 +69,7 @@ final class AICommandClipboardTests: XCTestCase {
     }
 
     func test_should_not_list_the_clipboard_for_a_title_match() {
-        XCTAssertTrue(makeSource(match: .title).makeCandidates(matching: "proofread").isEmpty)
+        XCTAssertTrue(makeSource(match: .title).makeCandidates(matching: "proofread ").isEmpty)
     }
 
     func test_should_not_read_the_clipboard_for_other_queries() {
@@ -81,11 +81,20 @@ final class AICommandClipboardTests: XCTestCase {
         XCTAssertEqual(readCount, 0)
     }
 
+    func test_should_not_read_the_clipboard_before_a_space_follows_the_keyword() {
+        var readCount = 0
+        let source = makeSource(onClipboardRead: { readCount += 1 })
+
+        _ = source.makeCandidates(matching: "proofread")
+
+        XCTAssertEqual(readCount, 0)
+    }
+
     func test_should_not_read_the_clipboard_for_title_matches() {
         var readCount = 0
         let source = makeSource(match: .title, onClipboardRead: { readCount += 1 })
 
-        _ = source.makeCandidates(matching: "proofread")
+        _ = source.makeCandidates(matching: "proofread ")
 
         XCTAssertEqual(readCount, 0)
     }
@@ -103,8 +112,8 @@ final class AICommandClipboardTests: XCTestCase {
             runCommand: { _, _ in }
         )
 
-        _ = source.makeCandidates(matching: "proofread")
-        _ = source.makeCandidates(matching: "proofread")
+        _ = source.makeCandidates(matching: "proofread ")
+        _ = source.makeCandidates(matching: "proofread ")
 
         XCTAssertEqual(readCount, 1)
     }
@@ -125,7 +134,7 @@ final class AICommandClipboardTests: XCTestCase {
     func test_should_cut_the_preview_of_a_long_clipboard() throws {
         let longText = "  first\n\n" + String(repeating: "word ", count: 10_000)
 
-        let name = try XCTUnwrap(makeSource(clipboardText: longText).makeCandidates(matching: "proofread").first?.name)
+        let name = try XCTUnwrap(makeSource(clipboardText: longText).makeCandidates(matching: "proofread ").first?.name)
 
         XCTAssertEqual(name, "Proofread English (Clipboard): first " + String(repeating: "word ", count: 11).prefix(54) + "…")
     }

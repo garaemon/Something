@@ -3,8 +3,8 @@ import Foundation
 /// How a query reaches an AI command.
 enum AICommandMatch: String, CaseIterable {
     /// The first query word is the keyword: the text after it, or the
-    /// selection for the keyword alone, or the clipboard for the keyword alone
-    /// without a selection.
+    /// selection for the keyword alone, or the clipboard for the keyword and a
+    /// space without a selection.
     case shortcut
     /// The query matches the title, and the command works on the selection.
     case title
@@ -13,7 +13,8 @@ enum AICommandMatch: String, CaseIterable {
 /// Lists the AI commands for the captured selection when the query matches a
 /// command's title, such as `proof` for "Proofread English", and for the text
 /// typed after a command keyword, such as `proofread i has a pen`. The keyword
-/// alone works on the selection, or on the clipboard without one. Picking
+/// alone works on the selection, or, followed by a space, on the clipboard
+/// without one. Picking
 /// the row sends the request, so that typing never reaches the language
 /// model. The launcher lists the shortcut matches near the top and the title
 /// matches lower, because a one-letter title match is in most names.
@@ -55,7 +56,7 @@ struct AICommandSource: CandidateSource {
 
     /// The selection for the keyword alone, then the selection when the query
     /// matches the command title, otherwise the text after the keyword, or
-    /// the clipboard for the keyword alone without a selection. The title
+    /// the clipboard for the keyword and a space without a selection. The title
     /// wins over the text, so that `proofread eng` narrows to the command
     /// instead of proofreading "eng".
     private func findInput(of command: AICommand, matching query: String) -> FoundInput? {
@@ -68,8 +69,10 @@ struct AICommandSource: CandidateSource {
                 return FoundInput(input: .selection(selectedText), match: .title)
             }
         }
-        // The title source never lists the clipboard, so it must not read it.
-        if isKeywordAlone, match == .shortcut {
+        // Only a space after the keyword reads the clipboard, so that typing a
+        // name that starts with a short keyword, such as `tr` in `trello`,
+        // reads nothing. The title source never lists the clipboard.
+        if isKeywordAlone, match == .shortcut, query.last?.isWhitespace == true {
             guard let clipboardText = readClipboardText(), hasText(clipboardText) else {
                 return nil
             }
