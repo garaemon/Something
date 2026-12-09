@@ -109,3 +109,7 @@ Configs/Local.xcconfig
 
 # Finder metadata
 .DS_Store
+
+# Python caches of scripts/
+__pycache__/
+.ruff_cache/

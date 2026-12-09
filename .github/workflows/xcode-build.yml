@@ -43,10 +43,10 @@ jobs:
     - name: Test closure-label-lint
       run: mise run test-lint-tools
 
-    - name: Test coverage-report.sh
+    - name: Test coverage_report.py
       run: mise run test-coverage-report
 
-    - name: Lint with swift-format, SwiftLint, ShellCheck, and closure-label-lint
+    - name: Lint with swift-format, SwiftLint, ShellCheck, Ruff, and closure-label-lint
       run: mise run lint
 
   build:
@@ -88,7 +88,7 @@ jobs:
       env:
         COVERAGE_BASE_REF: ${{ github.event_name == 'pull_request' && format('origin/{0}', github.base_ref) || '' }}
       run: |
-        # coverage-report.sh exits with this status below the minimum.
+        # coverage_report.py exits with this status below the minimum.
         below_minimum_status=3
         coverage_status=0
         mise run coverage > coverage.md || coverage_status=$?

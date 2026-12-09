@@ -59,8 +59,8 @@ COVERAGE_BASE_REF=origin/main COVERAGE_MIN_PERCENT=80 mise run coverage
 The changed lines of the files that match a glob in `.coverage-ignore` do not count.
 List only code that the unit tests must not run, such as `+Live.swift` files and the `AppDelegate` extensions that drive the real system.
 
-`scripts/coverage-report.sh` builds the report. It formats the totals and the table of files from `xcrun xccov` with jq, converts the line coverage to LCOV, and passes the LCOV to diff-cover, which mise installs.
-Run its tests, which need no result bundle:
+`scripts/coverage_report.py` builds the report with the Python standard library. It formats the totals and the table of files from `xcrun xccov`, converts the line coverage to LCOV, and passes the LCOV to diff-cover, which mise installs.
+Run its tests, which need no result bundle but need diff-cover on `PATH`, as `mise run` sets it:
 ```bash
 mise run test-coverage-report
 ```
@@ -78,6 +78,7 @@ Lint the sources with these tools:
 - swift-format and [SwiftLint](https://github.com/realm/SwiftLint) (`.swiftlint.yml`) check the app sources. Tests are excluded, and warnings fail.
 - `closure-label-lint` (`Tools/ClosureLabelLint`) reports trailing closures that hide a closure label in the app sources. It is a swift-syntax package, and its first run builds swift-syntax for a few minutes.
 - [ShellCheck](https://www.shellcheck.net) checks the shell scripts (`*.sh`, `*.bash`, and the hooks in `.githooks/`).
+- [Ruff](https://docs.astral.sh/ruff/) checks and formats the Python scripts in `scripts/` (`scripts/ruff.toml`).
 
 ```bash
 mise run lint
