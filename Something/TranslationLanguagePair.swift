@@ -1,8 +1,8 @@
 import NaturalLanguage
 
-/// Two different languages that Translate translates between: text in the
-/// native language goes into the foreign language, and any other text goes
-/// into the native language.
+/// Two different languages that Translate translates between. A text counts
+/// as one of the two, even when it is in a third language: text read as the
+/// native language goes into the foreign one, and the rest into the native one.
 struct TranslationLanguagePair: Equatable {
     let nativeLanguage: TranslationLanguage
     let foreignLanguage: TranslationLanguage
@@ -44,12 +44,13 @@ struct TranslationLanguagePair: Equatable {
         detectLanguage(of: text) == nativeLanguage ? foreignLanguage : nativeLanguage
     }
 
-    // NLLanguageRecognizer reads a Japanese sentence with a few English terms,
-    // such as "今日はmeetingで話した", as English, so Japanese against a language
-    // of another script is told by counting the scripts instead.
+    // NLLanguageRecognizer reads a sentence with a few English terms, such as a
+    // Japanese sentence about a "meeting", as English, so two languages of
+    // different scripts are told apart by counting the letters of each script.
     private func detectLanguage(of text: String) -> TranslationLanguage? {
-        if let otherLanguage = findLanguageBesideJapanese(), !otherLanguage.sharesJapaneseScript {
-            return TranslationLanguage.isMostlyJapanese(text) ? .japanese : otherLanguage
+        guard text.unicodeScalars.contains(where: \.properties.isAlphabetic) else { return nil }
+        guard nativeLanguage.script == foreignLanguage.script else {
+            return detectLanguageByScript(of: text)
         }
         let recognizer = NLLanguageRecognizer()
         recognizer.languageConstraints = [
@@ -60,10 +61,13 @@ struct TranslationLanguagePair: Equatable {
         return [nativeLanguage, foreignLanguage].first { $0.naturalLanguage == dominantLanguage }
     }
 
-    private func findLanguageBesideJapanese() -> TranslationLanguage? {
-        switch (nativeLanguage, foreignLanguage) {
-        case (.japanese, let otherLanguage), (let otherLanguage, .japanese): otherLanguage
-        default: nil
-        }
+    // A text in a third script, or with the same weighted count for both
+    // scripts, is read as neither language.
+    private func detectLanguageByScript(of text: String) -> TranslationLanguage? {
+        let nativeLetterCount = nativeLanguage.script.countWeightedLetters(in: text)
+        let foreignLetterCount = foreignLanguage.script.countWeightedLetters(in: text)
+        if nativeLetterCount > foreignLetterCount { return nativeLanguage }
+        if foreignLetterCount > nativeLetterCount { return foreignLanguage }
+        return nil
     }
 }

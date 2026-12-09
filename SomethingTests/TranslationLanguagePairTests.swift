@@ -34,6 +34,14 @@ final class TranslationLanguagePairTests: XCTestCase {
         XCTAssertEqual(japaneseEnglish.targetLanguage(forText: "123 + 456"), .japanese)
     }
 
+    func test_should_translate_text_without_letters_into_a_native_language_besides_japanese()
+        throws
+    {
+        let pair = try makePair(.english, .japanese)
+
+        XCTAssertEqual(pair.targetLanguage(forText: "123 + 456"), .english)
+    }
+
     func test_should_translate_text_in_the_native_language_into_the_foreign_language() throws {
         let pair = try makePair(.english, .french)
 
@@ -51,6 +59,43 @@ final class TranslationLanguagePairTests: XCTestCase {
         let pair = try makePair(.korean, .japanese)
 
         XCTAssertEqual(pair.targetLanguage(forText: "今日はmeetingで話した"), .korean)
+    }
+
+    func test_should_read_chinese_with_english_terms_as_chinese() throws {
+        let pair = try makePair(.simplifiedChinese, .english)
+
+        XCTAssertEqual(pair.targetLanguage(forText: "我在meeting上讲了"), .english)
+    }
+
+    func test_should_read_korean_with_english_terms_as_korean() throws {
+        let pair = try makePair(.korean, .english)
+
+        XCTAssertEqual(
+            pair.targetLanguage(forText: "오늘은 GitHub Actions의 workflow를 고쳤다"), .english)
+    }
+
+    func test_should_read_russian_with_english_terms_as_russian() throws {
+        let pair = try makePair(.russian, .english)
+
+        XCTAssertEqual(
+            pair.targetLanguage(forText: "Сегодня я исправил workflow в GitHub Actions"), .english)
+    }
+
+    func test_should_read_english_with_a_russian_name_as_english() throws {
+        let pair = try makePair(.russian, .english)
+
+        XCTAssertEqual(
+            pair.targetLanguage(forText: "I met Иван at the station yesterday."), .russian)
+    }
+
+    func test_should_not_count_japanese_punctuation_as_letters() throws {
+        let pair = try makePair(.english, .japanese)
+
+        XCTAssertEqual(pair.targetLanguage(forText: "ok・・・・"), .japanese)
+    }
+
+    func test_should_translate_text_in_a_third_script_into_the_native_language() {
+        XCTAssertEqual(japaneseEnglish.targetLanguage(forText: "Привет, как дела?"), .japanese)
     }
 
     func test_should_tell_chinese_from_japanese_by_the_recognizer() throws {
