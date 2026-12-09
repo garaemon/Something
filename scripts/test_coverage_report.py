@@ -74,7 +74,7 @@ ISOLATED_ENVIRONMENT = {
 }
 
 
-class FormatTest(unittest.TestCase):
+class ReportTableTest(unittest.TestCase):
     def test_should_round_half_up_to_one_decimal_place(self) -> None:
         # 1001 / 2000 is 0.5005, which a float holds just below the half.
         cases = {(0, 1): "0.0%", (9, 100): "9.0%", (1001, 2000): "50.1%",
@@ -103,6 +103,8 @@ class FormatTest(unittest.TestCase):
             ],
         )
 
+
+class LcovTest(unittest.TestCase):
     def test_should_convert_executable_lines_to_lcov_relative_to_root(self) -> None:
         archive_json = json.dumps(
             {
@@ -150,6 +152,8 @@ class MinimumTest(unittest.TestCase):
             ),
         )
 
+
+class JsonInputTest(unittest.TestCase):
     def test_should_reject_xccov_report_with_text_count(self) -> None:
         report = json.loads(SAMPLE_REPORT_JSON)
         report["targets"][0]["coveredLines"] = "6"
@@ -200,6 +204,8 @@ class OptionsTest(unittest.TestCase):
             with self.subTest(name), self.assertRaises(UsageError):
                 parse_options(arguments, Path("/work"))
 
+
+class IgnoreGlobsTest(unittest.TestCase):
     def test_should_read_globs_without_comments_blanks_and_spaces(self) -> None:
         text = "# Sources that drive the real system.\r\n\r\n  Something/*+Live.swift  \r\n"
 
