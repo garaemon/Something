@@ -35,7 +35,8 @@ enum AICommandResultAction: Equatable {
     /// Replaces the captured selection with the answer.
     case paste
     case copy
-    /// Asks the model why the answer changed the input, in a new panel.
+    /// Explains in a new panel why the answer changed the input. The model
+    /// answers unless the answer equals the input.
     case explainChanges
 
     var title: String {
