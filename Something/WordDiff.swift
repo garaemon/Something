@@ -11,7 +11,8 @@ enum TextChange: Equatable {
 /// proofread answer changed.
 enum WordDiff {
     /// The most tokens of each text that a comparison takes. The comparison
-    /// fills a table of the two token counts multiplied, 4 MB at this limit.
+    /// fills a table of the two token counts multiplied, of 2 bytes a
+    /// cell, 8 MB at this limit.
     static let maximumTokenCount = 2000
 
     /// The pieces that turn `original` into `revised`, with adjacent pieces of
