@@ -20,7 +20,7 @@ struct AICommandRunner {
         viewModel.showResult(
             title: command.title,
             sourceText: input.panelSourceText,
-            changeBaseText: command.highlightsChanges ? input.text : nil,
+            changeBaseText: command.revisesInput ? input.text : nil,
             stream: provider.streamCompletion(prompt: prompt),
             actions: actions
         )

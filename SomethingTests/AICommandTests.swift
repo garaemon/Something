@@ -175,7 +175,7 @@ final class AICommandSourceTests: XCTestCase {
             symbolName: "wand.and.stars",
             promptTemplate: AIPromptTemplate(template: "{text}"),
             selectionActions: [.paste],
-            highlightsChanges: false
+            revisesInput: false
         )
         let source = AICommandSource(
             commands: [command],
@@ -396,7 +396,7 @@ final class AICommandChangeHighlightTests: XCTestCase {
         XCTAssertNil(viewModel.resultPanel?.changeBaseText)
     }
 
-    func test_should_keep_the_change_highlight_when_the_keyword_is_renamed() {
-        XCTAssertTrue(AICommand.proofreadEnglish.replacingKeyword(with: "fix").highlightsChanges)
+    func test_should_keep_revising_the_input_when_the_keyword_is_renamed() {
+        XCTAssertTrue(AICommand.proofreadEnglish.replacingKeyword(with: "fix").revisesInput)
     }
 }
