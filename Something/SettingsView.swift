@@ -133,6 +133,10 @@ struct SettingsView: View {
                             Text(binding.command.title).tag(Optional(binding.command))
                         }
                         Divider()
+                        ForEach(HotKeyCommand.aiCommands, id: \.title) { command in
+                            Text(command.title).tag(Optional(command))
+                        }
+                        Divider()
                         Text("Open Application…").tag(HotKeyCommand?.none)
                     }
                     .labelsHidden()

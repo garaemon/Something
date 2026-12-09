@@ -76,7 +76,7 @@ struct AIPromptTemplate: Equatable {
 /// The identity of a built-in AI command, which stays when the user renames
 /// its keyword. The raw value keys the keyword and the prompt in the saved
 /// settings.
-enum AICommandID: String, CaseIterable {
+enum AICommandID: String, CaseIterable, Codable {
     case proofreadEnglish
     case translate
 }
@@ -196,6 +196,15 @@ struct AICommand: Equatable {
     )
 
     static let builtInCommands = [proofreadEnglish, translate]
+
+    /// The built-in command of `id`, before the keyword and the prompt of the
+    /// settings apply.
+    static func findBuiltInCommand(_ id: AICommandID) -> AICommand {
+        switch id {
+        case .proofreadEnglish: return proofreadEnglish
+        case .translate: return translate
+        }
+    }
 }
 
 /// Fits the answer of a model into the place of the selection.

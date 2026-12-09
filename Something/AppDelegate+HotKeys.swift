@@ -32,6 +32,7 @@ extension AppDelegate {
         case .openScratch: openScratch()
         case .openSettings: openSettings()
         case .openApplication(let target): openApplication(target)
+        case .runAICommand(let commandID): runAICommandFromHotKey(commandID)
         }
     }
 }
