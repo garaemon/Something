@@ -81,12 +81,18 @@ print_changed_lines() {
 }
 
 # Prints the verdict on the minimum, and returns 1 when the changed lines fall
-# below it.
+# below it. Exits with 1 when the report holds no line counts.
 print_verdict() {
   local json_file=$1 minimum_percent=$2
   local executable_lines uncovered_lines
   executable_lines=$(jq '.total_num_lines' "$json_file")
   uncovered_lines=$(jq '.total_num_violations' "$json_file")
+  # The caller tests the status, which turns off set -e here, and bash reads an
+  # empty or null count as 0, which would pass the minimum.
+  if ! [[ "$executable_lines" =~ ^[0-9]+$ && "$uncovered_lines" =~ ^[0-9]+$ ]]; then
+    echo "error: no line counts in the diff-cover report $json_file" >&2
+    exit 1
+  fi
   echo
   if [[ "$executable_lines" -eq 0 ]]; then
     echo ":white_check_mark: No counted changed lines to check against the minimum of ${minimum_percent}%."
