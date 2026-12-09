@@ -4,6 +4,14 @@ import XCTest
 @testable import Something
 
 final class ChangeHighlighterTests: XCTestCase {
+    func test_should_show_a_removed_line_break_as_a_visible_mark() {
+        let changes: [TextChange] = [.unchanged("foo"), .removed("\n"), .inserted(" "), .unchanged("bar")]
+
+        let text = ChangeHighlighter.makeHighlightedText(changes)
+
+        XCTAssertEqual(String(text.characters), "foo\u{21B5} bar")
+    }
+
     func test_should_keep_the_text_of_the_other_pieces() {
         let changes: [TextChange] = [.unchanged("i "), .removed("has"), .inserted("have")]
 
