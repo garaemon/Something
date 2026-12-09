@@ -195,3 +195,45 @@ final class ResultPanelModelTests: XCTestCase {
         XCTAssertFalse(panel.showsBuiltInCopy)
     }
 }
+
+@MainActor
+final class ResultPanelChangeTests: XCTestCase {
+    private func makeFinishedModel(changeBaseText: String?, answer: String) async -> ResultPanelModel {
+        let model = ResultPanelModel(title: "Proofread", changeBaseText: changeBaseText, actions: [])
+        let controlled = AsyncThrowingStream<String, Error>.makeStream()
+        model.start(stream: controlled.stream)
+        controlled.continuation.yield(answer)
+        controlled.continuation.finish()
+        await model.waitUntilDone()
+        return model
+    }
+
+    func test_should_list_the_changes_against_the_base_text_when_finished() async {
+        let model = await makeFinishedModel(changeBaseText: " i has\n", answer: "i have\n")
+
+        XCTAssertEqual(model.changes, [.unchanged("i "), .removed("has"), .inserted("have")])
+    }
+
+    func test_should_list_no_changes_without_a_base_text() async {
+        let model = await makeFinishedModel(changeBaseText: nil, answer: "i have")
+
+        XCTAssertNil(model.changes)
+    }
+
+    func test_should_list_no_changes_while_streaming() async {
+        let model = ResultPanelModel(title: "Proofread", changeBaseText: "i has", actions: [])
+        let controlled = AsyncThrowingStream<String, Error>.makeStream()
+        model.start(stream: controlled.stream)
+        let didStream = expectation(description: "streaming state")
+        let subscription = model.$state.sink { state in
+            if state == .streaming("i have") { didStream.fulfill() }
+        }
+
+        controlled.continuation.yield("i have")
+        await fulfillment(of: [didStream], timeout: 5)
+
+        XCTAssertNil(model.changes)
+        subscription.cancel()
+        controlled.continuation.finish()
+    }
+}

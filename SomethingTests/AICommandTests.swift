@@ -374,3 +374,29 @@ final class AICommandMatchTests: XCTestCase {
         XCTAssertFalse(AICommandSource.overridesDictionaryLookup(AICommand.translate))
     }
 }
+
+@MainActor
+final class AICommandChangeHighlightTests: XCTestCase {
+    private func runCommand(_ command: AICommand, input: AICommandInput) -> LauncherViewModel {
+        let viewModel = LauncherViewModel(sources: [])
+        AICommandRunner(provider: FakeLLMProvider(chunks: []), copyText: { _ in }, languagePair: .japaneseEnglish)
+            .run(command, input: input, in: viewModel)
+        return viewModel
+    }
+
+    func test_should_compare_the_proofread_answer_with_the_typed_text() {
+        let viewModel = runCommand(.proofreadEnglish, input: .typed("i has a pen"))
+
+        XCTAssertEqual(viewModel.resultPanel?.changeBaseText, "i has a pen")
+    }
+
+    func test_should_not_compare_a_translation_with_its_source() {
+        let viewModel = runCommand(.translate, input: .selection("おはよう"))
+
+        XCTAssertNil(viewModel.resultPanel?.changeBaseText)
+    }
+
+    func test_should_keep_the_change_highlight_when_the_keyword_is_renamed() {
+        XCTAssertTrue(AICommand.proofreadEnglish.replacingKeyword(with: "fix").highlightsChanges)
+    }
+}
