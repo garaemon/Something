@@ -122,6 +122,14 @@ final class AICommandClipboardTests: XCTestCase {
         XCTAssertEqual(readCount, 1)
     }
 
+    func test_should_cut_the_preview_of_a_long_clipboard() throws {
+        let longText = "  first\n\n" + String(repeating: "word ", count: 10_000)
+
+        let name = try XCTUnwrap(makeSource(clipboardText: longText).makeCandidates(matching: "proofread").first?.name)
+
+        XCTAssertEqual(name, "Proofread English (Clipboard): first " + String(repeating: "word ", count: 11).prefix(54) + "…")
+    }
+
     func test_should_only_copy_the_answer_for_the_clipboard() {
         let actions = AICommand.proofreadEnglish.makeResultActions(for: .clipboard("i has a pen"))
 

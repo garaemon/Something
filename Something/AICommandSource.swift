@@ -80,8 +80,9 @@ struct AICommandSource: CandidateSource {
         }
     }
 
+    // Stops at the first letter, because the clipboard may hold a long text.
     private func hasText(_ text: String) -> Bool {
-        !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+        text.contains { !$0.isWhitespace }
     }
 
     private func matchesTitle(of command: AICommand, query: String) -> Bool {
@@ -146,10 +147,27 @@ struct AICommandSource: CandidateSource {
         }
     }
 
+    // Collapses whitespace only up to the cut, because the clipboard may hold
+    // a long text and the launcher lists the rows on every keystroke.
     private static func makePreview(of text: String) -> String {
-        let oneLineText = text.collapsingWhitespace()
-        guard oneLineText.count > maximumPreviewLength else { return oneLineText }
-        return oneLineText.prefix(maximumPreviewLength) + "…"
+        var preview = ""
+        var previewLength = 0
+        var followsWhitespace = false
+        for character in text {
+            guard !character.isWhitespace else {
+                followsWhitespace = previewLength > 0
+                continue
+            }
+            let nextPart = followsWhitespace ? " \(character)" : String(character)
+            followsWhitespace = false
+            guard previewLength + nextPart.count <= maximumPreviewLength else {
+                let remainingLength = maximumPreviewLength - previewLength
+                return preview + nextPart.prefix(remainingLength) + "…"
+            }
+            preview += nextPart
+            previewLength += nextPart.count
+        }
+        return preview
     }
 }
 
