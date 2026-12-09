@@ -13,11 +13,11 @@ enum AICommandMatch: String, CaseIterable {
 /// Lists the AI commands for the captured selection when the query matches a
 /// command's title, such as `proof` for "Proofread English", and for the text
 /// typed after a command keyword, such as `proofread i has a pen`. The keyword
-/// alone works on the selection, or, followed by a space, on the clipboard
-/// without one. Picking
-/// the row sends the request, so that typing never reaches the language
-/// model. The launcher lists the shortcut matches near the top and the title
-/// matches lower, because a one-letter title match is in most names.
+/// alone works on the selection. Without a selection, the keyword followed by
+/// a space works on the clipboard. Picking the row sends the request, so that
+/// typing never reaches the language model. The launcher lists the shortcut
+/// matches near the top and the title matches lower, because a one-letter
+/// title match is in most names.
 struct AICommandSource: CandidateSource {
     /// The longest preview of the input that a row shows, in characters.
     static let maximumPreviewLength = 60
