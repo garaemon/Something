@@ -292,7 +292,7 @@ private struct ResultPanelView: View {
             Spacer()
             ForEach(panel.actions) { action in
                 Button(action.title) { panel.perform(action) }
-                    .disabled(panel.state.text == nil)
+                    .disabled(!panel.canPerform(action))
             }
             if panel.showsBuiltInCopy {
                 Button(ResultAction.copyTitle) { copyText(panel.state.text ?? "") }

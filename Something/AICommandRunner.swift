@@ -50,9 +50,11 @@ struct AICommandRunner {
                 perform: { copyText($0.trimmingCharacters(in: .whitespacesAndNewlines)) }
             )
         case .explainChanges:
-            // The panel that owns the action belongs to the view model.
+            // The view model owns the panel, which owns this action, so a
+            // strong reference would keep all three alive in a cycle.
             return ResultAction(
                 title: action.title,
+                requiresFinishedText: true,
                 perform: { [weak viewModel] answer in
                     guard let viewModel else { return }
                     explainChanges(of: input, answer: answer, in: viewModel)

@@ -61,6 +61,16 @@ final class AICommandExplanationTests: XCTestCase {
         )
     }
 
+    func test_should_wait_for_the_finished_answer_to_explain() {
+        let runner = AICommandRunner(provider: FakeLLMProvider(chunks: []), copyText: { _ in }, languagePair: .japaneseEnglish)
+        let viewModel = LauncherViewModel(sources: [])
+        runner.run(.proofreadEnglish, input: .typed("i has a pen"), in: viewModel)
+
+        let explainAction = viewModel.resultPanel?.actions.first { $0.title == AICommandResultAction.explainChanges.title }
+
+        XCTAssertEqual(explainAction?.requiresFinishedText, true)
+    }
+
     func test_should_open_a_panel_titled_for_the_explanation() async {
         let viewModel = await runExplanation(provider: FakeLLMProvider(chunks: ["I have a pen."]))
 

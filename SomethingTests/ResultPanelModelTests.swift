@@ -197,6 +197,47 @@ final class ResultPanelModelTests: XCTestCase {
 }
 
 @MainActor
+final class ResultPanelFinishedActionTests: XCTestCase {
+    private func makeStreamingModel(action: ResultAction) async -> ResultPanelModel {
+        let model = ResultPanelModel(title: "Proofread", actions: [action])
+        let controlled = AsyncThrowingStream<String, Error>.makeStream()
+        model.start(stream: controlled.stream)
+        let didStream = expectation(description: "streaming state")
+        let subscription = model.$state.sink { state in
+            if state == .streaming("I have") { didStream.fulfill() }
+        }
+        controlled.continuation.yield("I have")
+        await fulfillment(of: [didStream], timeout: 5)
+        subscription.cancel()
+        return model
+    }
+
+    func test_should_not_run_an_action_that_needs_the_finished_text_while_streaming() async {
+        var performedTexts: [String] = []
+        let action = ResultAction(title: "Explain", requiresFinishedText: true, perform: { performedTexts.append($0) })
+        let model = await makeStreamingModel(action: action)
+
+        model.perform(action)
+
+        XCTAssertEqual(performedTexts, [])
+    }
+
+    func test_should_disable_an_action_that_needs_the_finished_text_while_streaming() async {
+        let action = ResultAction(title: "Explain", requiresFinishedText: true, perform: { _ in })
+        let model = await makeStreamingModel(action: action)
+
+        XCTAssertFalse(model.canPerform(action))
+    }
+
+    func test_should_enable_an_ordinary_action_while_streaming() async {
+        let action = ResultAction(title: "Copy", perform: { _ in })
+        let model = await makeStreamingModel(action: action)
+
+        XCTAssertTrue(model.canPerform(action))
+    }
+}
+
+@MainActor
 final class ResultPanelChangeTests: XCTestCase {
     private func makeFinishedModel(changeBaseText: String?, answer: String) async -> ResultPanelModel {
         let model = ResultPanelModel(title: "Proofread", changeBaseText: changeBaseText, actions: [])

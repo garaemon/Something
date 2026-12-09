@@ -31,6 +31,9 @@ struct ResultAction: Identifiable {
     /// Whether the action takes the place of the panel's own Copy button,
     /// so that the footer never shows two Copy buttons.
     var replacesBuiltInCopy = false
+    /// Whether the action waits for the whole answer, such as an action that
+    /// replaces the panel and would drop the rest of the stream.
+    var requiresFinishedText = false
     /// Receives the text that the panel shows.
     let perform: (String) -> Void
 }
@@ -103,11 +106,21 @@ final class ResultPanelModel: ObservableObject {
         changes = nil
     }
 
-    /// Runs `action` with the current text. Does nothing before the first
-    /// chunk or after a failure.
+    /// Runs `action` with the current text. Does nothing when `canPerform`
+    /// says no.
     func perform(_ action: ResultAction) {
-        guard let text = state.text else { return }
+        guard canPerform(action), let text = state.text else { return }
         action.perform(text)
+    }
+
+    /// Whether `action` can run now: after the first chunk, and after the
+    /// last one for an action that requires the finished text.
+    func canPerform(_ action: ResultAction) -> Bool {
+        switch state {
+        case .finished: true
+        case .streaming: !action.requiresFinishedText
+        case .idle, .loading, .failed: false
+        }
     }
 
     /// Runs the first action, the default one, with the finished text, as
