@@ -269,7 +269,10 @@ private struct ResultPanelView: View {
             Text(text).textSelection(.enabled)
         case .finished(let text):
             if let changes = panel.changes {
-                Text(Self.makeHighlightedText(changes)).textSelection(.enabled)
+                // A selection would copy the struck-through words too, so the
+                // highlighted text is not selectable; the Copy button copies
+                // the answer alone.
+                Text(Self.makeHighlightedText(changes))
             } else {
                 Text(text).textSelection(.enabled)
             }
