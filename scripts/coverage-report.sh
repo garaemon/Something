@@ -70,10 +70,13 @@ print_changed_lines() {
   if [[ ${#exclude_arguments[@]} -gt 0 ]]; then
     exclude_arguments=(--exclude "${exclude_arguments[@]}")
   fi
-  # diff-cover's * matches /, as the comment of .coverage-ignore promises.
-  diff-cover "$lcov_file" --quiet --compare-branch="$base_ref" --include 'Something/*' \
-    ${exclude_arguments[@]+"${exclude_arguments[@]}"} \
-    --format "markdown:$markdown_file,json:$json_file"
+  # diff-cover matches --exclude with fnmatch, whose * also matches /, as the
+  # comment of .coverage-ignore promises. --include is a recursive glob instead,
+  # resolved against the current directory, so it needs ** and the root.
+  (cd "$repository_root" \
+    && diff-cover "$lcov_file" --quiet --compare-branch="$base_ref" --include 'Something/**' \
+      ${exclude_arguments[@]+"${exclude_arguments[@]}"} \
+      --format "markdown:$markdown_file,json:$json_file")
   sed -e 's/^#/###/' "$markdown_file"
 }
 
