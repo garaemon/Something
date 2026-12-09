@@ -92,9 +92,28 @@ final class AICommandClipboardTests: XCTestCase {
 
     func test_should_read_the_clipboard_once_for_repeated_listings() {
         var readCount = 0
+        let source = AICommandSource(
+            commands: [AICommand.proofreadEnglish],
+            match: .shortcut,
+            selectedText: nil,
+            readClipboardText: AICommandSource.cacheFirstRead(of: {
+                readCount += 1
+                return "i has a pen"
+            }),
+            runCommand: { _, _ in }
+        )
+
+        _ = source.makeCandidates(matching: "proofread")
+        _ = source.makeCandidates(matching: "proofread")
+
+        XCTAssertEqual(readCount, 1)
+    }
+
+    func test_should_not_read_an_empty_clipboard_again() {
+        var readCount = 0
         let readClipboardText = AICommandSource.cacheFirstRead(of: {
             readCount += 1
-            return "i has a pen"
+            return nil
         })
 
         _ = readClipboardText()
