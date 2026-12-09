@@ -94,18 +94,34 @@ struct AICommandSource: CandidateSource {
             .isEmpty
     }
 
-    // The input is part of the row identity: SwiftUI keeps a row whose
+    // The typed text is part of the row identity: SwiftUI keeps a row whose
     // identifier stays, so the row would show the text typed a keystroke ago.
+    // The selection and the clipboard stay while the launcher is open, and
+    // SwiftUI hashes the identifier on every render, so their text stays out.
+    private enum RowInputKey: Hashable {
+        case selection
+        case typed(String)
+        case clipboard
+
+        init(_ input: AICommandInput) {
+            switch input {
+            case .selection: self = .selection
+            case .typed(let text): self = .typed(text)
+            case .clipboard: self = .clipboard
+            }
+        }
+    }
+
     private struct RowItem: Hashable {
         let commandID: AICommandID
-        let input: AICommandInput
+        let inputKey: RowInputKey
     }
 
     private func makeCandidate(_ command: AICommand, input: AICommandInput) -> LauncherCandidate {
         LauncherCandidate(
             id: LauncherCandidateID(
                 sourceID: sourceID,
-                item: RowItem(commandID: command.id, input: input)
+                item: RowItem(commandID: command.id, inputKey: RowInputKey(input))
             ),
             name:
                 "\(Self.makeLabel(of: command, input: input)): \(Self.makePreview(of: input.text))",

@@ -90,6 +90,16 @@ final class AICommandClipboardTests: XCTestCase {
         XCTAssertEqual(readCount, 0)
     }
 
+    func test_should_give_the_clipboard_row_an_identifier_without_its_text() throws {
+        let source = makeSource(clipboardText: "i has a pen")
+        let otherSource = makeSource(clipboardText: "she go home")
+
+        let identifier = try XCTUnwrap(source.makeCandidates(matching: "proofread ").first?.id)
+        let otherIdentifier = try XCTUnwrap(otherSource.makeCandidates(matching: "proofread ").first?.id)
+
+        XCTAssertEqual(identifier, otherIdentifier)
+    }
+
     func test_should_not_read_the_clipboard_for_title_matches() {
         var readCount = 0
         let source = makeSource(match: .title, onClipboardRead: { readCount += 1 })
