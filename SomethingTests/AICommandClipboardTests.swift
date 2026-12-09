@@ -146,7 +146,9 @@ final class AICommandClipboardTests: XCTestCase {
 
         let name = try XCTUnwrap(makeSource(clipboardText: longText).makeCandidates(matching: "proofread ").first?.name)
 
-        XCTAssertEqual(name, "Proofread English (Clipboard): first " + String(repeating: "word ", count: 11).prefix(54) + "…")
+        let collapsedText = "first " + String(repeating: "word ", count: 20)
+        let expectedPreview = collapsedText.prefix(AICommandSource.maximumPreviewLength) + "…"
+        XCTAssertEqual(name, "Proofread English (Clipboard): " + expectedPreview)
     }
 
     func test_should_only_copy_the_answer_for_the_clipboard() {
