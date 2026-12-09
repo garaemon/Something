@@ -92,7 +92,8 @@ struct AICommandRunner {
             title: AICommandResultAction.explainChanges.title,
             sourceText: trimmedAnswer,
             stream: stream,
-            actions: []
+            // Return copies the explanation and closes, as in the other panels.
+            actions: [makeResultAction(.copy, input: input, viewModel: viewModel)]
         )
     }
 

@@ -78,6 +78,22 @@ final class AICommandExplanationTests: XCTestCase {
         XCTAssertEqual(viewModel.resultPanel?.state, .finished(AICommandRunner.noChangesMessage))
     }
 
+    func test_should_copy_the_trimmed_explanation_on_return() async throws {
+        var copiedTexts: [String] = []
+        let viewModel = LauncherViewModel(sources: [])
+        AICommandRunner(provider: FakeLLMProvider(chunks: ["- has -> have\n"]), copyText: { copiedTexts.append($0) }, languagePair: .japaneseEnglish)
+            .run(.proofreadEnglish, input: .typed("i has a pen"), in: viewModel)
+        let answerPanel = try XCTUnwrap(viewModel.resultPanel)
+        await answerPanel.waitUntilDone()
+        answerPanel.perform(try XCTUnwrap(answerPanel.actions.last))
+        let explanationPanel = try XCTUnwrap(viewModel.resultPanel)
+        await explanationPanel.waitUntilDone()
+
+        explanationPanel.performDefaultAction()
+
+        XCTAssertEqual(copiedTexts, ["- has -> have"])
+    }
+
     func test_should_open_a_panel_titled_for_the_explanation() async throws {
         let viewModel = try await runExplanation(provider: FakeLLMProvider(chunks: ["I have a pen."]))
 
