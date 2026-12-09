@@ -28,20 +28,24 @@ final class AICommandExplanationTests: XCTestCase {
         XCTAssertFalse(actions.contains(.explainChanges))
     }
 
-    private func runExplanation(provider: FakeLLMProvider, input: String = "i has a pen") async -> LauncherViewModel {
+    private func runExplanation(provider: FakeLLMProvider, input: String = "i has a pen") async throws -> LauncherViewModel {
         let viewModel = LauncherViewModel(sources: [])
         AICommandRunner(provider: provider, copyText: { _ in }, languagePair: .japaneseEnglish)
             .run(.proofreadEnglish, input: .typed(input), in: viewModel)
-        await viewModel.resultPanel?.waitUntilDone()
-        let explainAction = viewModel.resultPanel?.actions.first { $0.title == AICommandResultAction.explainChanges.title }
-        explainAction.map { viewModel.resultPanel?.perform($0) }
+        let answerPanel = try XCTUnwrap(viewModel.resultPanel)
+        await answerPanel.waitUntilDone()
+        let explainAction = try XCTUnwrap(
+            answerPanel.actions.first { $0.title == AICommandResultAction.explainChanges.title })
+        XCTAssertTrue(answerPanel.canPerform(explainAction))
+        answerPanel.perform(explainAction)
+        XCTAssertFalse(viewModel.resultPanel === answerPanel, "Explain Changes did not open its panel")
         return viewModel
     }
 
-    func test_should_send_the_input_and_the_answer_to_explain() async {
+    func test_should_send_the_input_and_the_answer_to_explain() async throws {
         let provider = FakeLLMProvider(chunks: ["I have a pen."])
 
-        _ = await runExplanation(provider: provider)
+        _ = try await runExplanation(provider: provider)
 
         XCTAssertEqual(
             provider.prompts.last,
@@ -59,29 +63,29 @@ final class AICommandExplanationTests: XCTestCase {
         XCTAssertEqual(explainAction?.requiresFinishedText, true)
     }
 
-    func test_should_not_ask_the_model_to_explain_an_unchanged_answer() async {
+    func test_should_not_ask_the_model_to_explain_an_unchanged_answer() async throws {
         let provider = FakeLLMProvider(chunks: ["I have a pen.\n"])
 
-        _ = await runExplanation(provider: provider, input: " I have a pen.")
+        _ = try await runExplanation(provider: provider, input: " I have a pen.")
 
         XCTAssertEqual(provider.prompts.count, 1)
     }
 
-    func test_should_say_that_nothing_changed_for_an_unchanged_answer() async {
-        let viewModel = await runExplanation(provider: FakeLLMProvider(chunks: ["I have a pen."]), input: "I have a pen.")
+    func test_should_say_that_nothing_changed_for_an_unchanged_answer() async throws {
+        let viewModel = try await runExplanation(provider: FakeLLMProvider(chunks: ["I have a pen."]), input: "I have a pen.")
         await viewModel.resultPanel?.waitUntilDone()
 
         XCTAssertEqual(viewModel.resultPanel?.state, .finished(AICommandRunner.noChangesMessage))
     }
 
-    func test_should_open_a_panel_titled_for_the_explanation() async {
-        let viewModel = await runExplanation(provider: FakeLLMProvider(chunks: ["I have a pen."]))
+    func test_should_open_a_panel_titled_for_the_explanation() async throws {
+        let viewModel = try await runExplanation(provider: FakeLLMProvider(chunks: ["I have a pen."]))
 
         XCTAssertEqual(viewModel.resultPanel?.title, "Explain Changes")
     }
 
-    func test_should_quote_the_answer_above_the_explanation() async {
-        let viewModel = await runExplanation(provider: FakeLLMProvider(chunks: ["I have a pen.\n"]))
+    func test_should_quote_the_answer_above_the_explanation() async throws {
+        let viewModel = try await runExplanation(provider: FakeLLMProvider(chunks: ["I have a pen.\n"]))
 
         XCTAssertEqual(viewModel.resultPanel?.sourceText, "I have a pen.")
     }
