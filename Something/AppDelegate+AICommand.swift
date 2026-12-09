@@ -13,7 +13,7 @@ extension AppDelegate {
             commands: settings.aiCommands,
             match: match,
             selectedText: selectedText,
-            readClipboardText: { NSPasteboard.general.string(forType: .string) },
+            readClipboardText: { PasteboardReader.readShareableText(from: .general) },
             runCommand: { [weak self] in self?.runAICommand($0, input: $1) }
         )
     }

@@ -25,8 +25,9 @@ struct AICommandSource: CandidateSource {
     let match: AICommandMatch
     /// The text that was selected before the launcher opened, if any.
     let selectedText: String?
-    /// The text on the clipboard, if any. Read only for the keyword alone
-    /// without a selection, because macOS may alert the user about every read.
+    /// The text on the clipboard, if any. Read only by the shortcut source
+    /// for the keyword alone without a selection, because macOS may alert the
+    /// user about every read.
     let readClipboardText: () -> String?
     /// Runs a command on its input and shows the answer in the result panel.
     let runCommand: (AICommand, AICommandInput) -> Void
@@ -66,7 +67,8 @@ struct AICommandSource: CandidateSource {
                 return FoundInput(input: .selection(selectedText), match: .title)
             }
         }
-        if isKeywordAlone {
+        // The title source never lists the clipboard, so it must not read it.
+        if isKeywordAlone, match == .shortcut {
             guard let clipboardText = readClipboardText(), hasText(clipboardText) else {
                 return nil
             }

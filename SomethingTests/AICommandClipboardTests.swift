@@ -13,13 +13,17 @@ final class AICommandClipboardTests: XCTestCase {
         match: AICommandMatch = .shortcut,
         selectedText: String? = nil,
         clipboardText: String? = "i has a pen",
+        onClipboardRead: @escaping () -> Void = {},
         runCommand: @escaping (AICommand, AICommandInput) -> Void = { _, _ in }
     ) -> AICommandSource {
         AICommandSource(
             commands: [AICommand.proofreadEnglish],
             match: match,
             selectedText: selectedText,
-            readClipboardText: { clipboardText },
+            readClipboardText: {
+                onClipboardRead()
+                return clipboardText
+            },
             runCommand: runCommand
         )
     }
@@ -70,18 +74,18 @@ final class AICommandClipboardTests: XCTestCase {
 
     func test_should_not_read_the_clipboard_for_other_queries() {
         var readCount = 0
-        let source = AICommandSource(
-            commands: [AICommand.proofreadEnglish],
-            match: .shortcut,
-            selectedText: nil,
-            readClipboardText: {
-                readCount += 1
-                return "i has a pen"
-            },
-            runCommand: { _, _ in }
-        )
+        let source = makeSource(onClipboardRead: { readCount += 1 })
 
         _ = source.makeCandidates(matching: "safari")
+
+        XCTAssertEqual(readCount, 0)
+    }
+
+    func test_should_not_read_the_clipboard_for_title_matches() {
+        var readCount = 0
+        let source = makeSource(match: .title, onClipboardRead: { readCount += 1 })
+
+        _ = source.makeCandidates(matching: "proofread")
 
         XCTAssertEqual(readCount, 0)
     }
