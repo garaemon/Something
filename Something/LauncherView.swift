@@ -284,8 +284,10 @@ private struct ResultPanelView: View {
         }
     }
 
-    /// The answer with its insertions on a green background and the removed
-    /// text of the input struck through in red, as in tracked changes.
+    /// The answer with its insertions underlined on a green background and the
+    /// removed text of the input struck through in red, as in tracked
+    /// changes. The underline and the strikethrough tell them apart without
+    /// color.
     private static func makeHighlightedText(_ changes: [TextChange]) -> AttributedString {
         changes.reduce(into: AttributedString()) { highlightedText, change in
             switch change {
@@ -294,6 +296,7 @@ private struct ResultPanelView: View {
             case .inserted(let text):
                 var insertedText = AttributedString(text)
                 insertedText.backgroundColor = Color.green.opacity(0.3)
+                insertedText.underlineStyle = .single
                 highlightedText += insertedText
             case .removed(let text):
                 var removedText = AttributedString(text)
