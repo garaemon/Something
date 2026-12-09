@@ -54,6 +54,7 @@ final class AICommandCustomizationTests: XCTestCase {
             ],
             match: .shortcut,
             selectedText: nil,
+            readClipboardText: { nil },
             runCommand: { _, _ in }
         )
 
@@ -67,6 +68,7 @@ final class AICommandCustomizationTests: XCTestCase {
             commands: [AICommand.proofreadEnglish.replacingKeyword(with: "eng")],
             match: .shortcut,
             selectedText: nil,
+            readClipboardText: { nil },
             runCommand: { _, _ in }
         )
 

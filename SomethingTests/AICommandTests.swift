@@ -86,6 +86,7 @@ final class AICommandSourceTests: XCTestCase {
             commands: AICommand.builtInCommands,
             match: match,
             selectedText: selectedText,
+            readClipboardText: { nil },
             runCommand: runCommand
         )
     }
@@ -179,6 +180,7 @@ final class AICommandSourceTests: XCTestCase {
             commands: [command],
             match: .shortcut,
             selectedText: nil,
+            readClipboardText: { nil },
             runCommand: { _, _ in }
         )
 
@@ -322,6 +324,7 @@ final class AICommandMatchTests: XCTestCase {
             commands: [AICommand.proofreadEnglish.replacingKeyword(with: "i")],
             match: match,
             selectedText: selectedText,
+            readClipboardText: { nil },
             runCommand: { _, _ in }
         )
     }

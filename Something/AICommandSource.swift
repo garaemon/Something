@@ -11,7 +11,8 @@ enum AICommandMatch: String, CaseIterable {
 
 /// Lists the AI commands for the captured selection when the query matches a
 /// command's title, such as `proof` for "Proofread English", and for the text
-/// typed after a command keyword, such as `proofread i has a pen`. Picking
+/// typed after a command keyword, such as `proofread i has a pen`. The keyword
+/// alone works on the selection, or on the clipboard without one. Picking
 /// the row sends the request, so that typing never reaches the language
 /// model. The launcher lists the shortcut matches near the top and the title
 /// matches lower, because a one-letter title match is in most names.
@@ -24,6 +25,9 @@ struct AICommandSource: CandidateSource {
     let match: AICommandMatch
     /// The text that was selected before the launcher opened, if any.
     let selectedText: String?
+    /// The text on the clipboard, if any. Read only for the keyword alone
+    /// without a selection, because macOS may alert the user about every read.
+    let readClipboardText: () -> String?
     /// Runs a command on its input and shows the answer in the result panel.
     let runCommand: (AICommand, AICommandInput) -> Void
 
@@ -48,17 +52,25 @@ struct AICommandSource: CandidateSource {
     }
 
     /// The selection for the keyword alone, then the selection when the query
-    /// matches the command title, otherwise the text after the keyword. The
-    /// title wins over the text, so that `proofread eng` narrows to the command
+    /// matches the command title, otherwise the text after the keyword, or
+    /// the clipboard for the keyword alone without a selection. The title
+    /// wins over the text, so that `proofread eng` narrows to the command
     /// instead of proofreading "eng".
     private func findInput(of command: AICommand, matching query: String) -> FoundInput? {
+        let isKeywordAlone = KeywordQuery.extractText(from: query, keyword: command.keyword) == ""
         if let selectedText, hasText(selectedText) {
-            if KeywordQuery.extractText(from: query, keyword: command.keyword) == "" {
+            if isKeywordAlone {
                 return FoundInput(input: .selection(selectedText), match: .shortcut)
             }
             if matchesTitle(of: command, query: query) {
                 return FoundInput(input: .selection(selectedText), match: .title)
             }
+        }
+        if isKeywordAlone {
+            guard let clipboardText = readClipboardText(), hasText(clipboardText) else {
+                return nil
+            }
+            return FoundInput(input: .clipboard(clipboardText), match: .shortcut)
         }
         return Self.extractTypedText(from: query, keyword: command.keyword).map {
             FoundInput(input: .typed($0), match: .shortcut)
@@ -88,7 +100,8 @@ struct AICommandSource: CandidateSource {
                 sourceID: sourceID,
                 item: RowItem(commandID: command.id, input: input)
             ),
-            name: "\(command.title): \(Self.makePreview(of: input.text))",
+            name:
+                "\(Self.makeLabel(of: command, input: input)): \(Self.makePreview(of: input.text))",
             icon: .systemSymbol(command.symbolName),
             kind: .aiCommand,
             actions: [
@@ -111,6 +124,15 @@ struct AICommandSource: CandidateSource {
             !typedText.isEmpty
         else { return nil }
         return typedText
+    }
+
+    private static func makeLabel(of command: AICommand, input: AICommandInput) -> String {
+        switch input {
+        case .selection, .typed:
+            return command.title
+        case .clipboard:
+            return "\(command.title) (Clipboard)"
+        }
     }
 
     private static func makePreview(of text: String) -> String {
