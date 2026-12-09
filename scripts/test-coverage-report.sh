@@ -1,0 +1,145 @@
+#!/bin/bash
+set -euo pipefail
+
+# Tests scripts/coverage-report.sh without a result bundle: the percent
+# format, the verdict on the minimum, the usage errors, and the changed lines
+# that diff-cover reads from a throwaway Git repository and a hand-written LCOV.
+# Run it with `mise run test-coverage-report`: a mise shim cannot resolve
+# diff-cover inside the throwaway repository, which has no mise.toml.
+
+script_directory=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
+readonly script_directory
+readonly coverage_report="$script_directory/coverage-report.sh"
+# shellcheck source=scripts/coverage-report.sh
+source "$coverage_report"
+
+failure_count=0
+work_directory=$(mktemp -d)
+readonly work_directory
+trap 'rm -rf "$work_directory"' EXIT
+
+# The GIT_ variables that a Git hook sets, such as GIT_DIR, would point git at
+# the real repository instead of the throwaway one.
+while IFS= read -r variable; do
+  unset "$variable"
+done < <(compgen -e | grep '^GIT_' || true)
+
+expect_equal() {
+  local name=$1 expected=$2 actual=$3
+  if [[ "$expected" == "$actual" ]]; then
+    echo "ok: $name"
+  else
+    echo "FAIL: $name" >&2
+    echo "  expected: $expected" >&2
+    echo "  actual:   $actual" >&2
+    failure_count=$((failure_count + 1))
+  fi
+}
+
+test_should_round_share_half_up_to_one_decimal_place() {
+  local actual
+  actual=$(jq -r "$jq_percent"'.[] | percent' <<<'[0, 0.09, 0.83959322033898309, 0.12345, 0.1236, 0.0125, 1]' \
+    | tr '\n' ' ')
+  expect_equal "${FUNCNAME[0]}" "0.0% 9.0% 84.0% 12.3% 12.4% 1.3% 100.0% " "$actual"
+}
+
+# Prints the last line of the verdict and its status for a diff-cover JSON report.
+judge_minimum() {
+  local executable_lines=$1 uncovered_lines=$2 minimum_percent=$3
+  local json_file="$work_directory/verdict.json"
+  printf '{"total_num_lines": %s, "total_num_violations": %s}\n' \
+    "$executable_lines" "$uncovered_lines" >"$json_file"
+  local verdict status=0
+  verdict=$(print_verdict "$json_file" "$minimum_percent") || status=$?
+  echo "$(tail -1 <<<"$verdict") status=$status"
+}
+
+test_should_meet_minimum_at_exact_share() {
+  expect_equal "${FUNCNAME[0]}" \
+    ":white_check_mark: Meets the minimum of 80% for the changed lines. status=0" \
+    "$(judge_minimum 5 1 80)"
+}
+
+test_should_fall_below_minimum_just_under_share() {
+  expect_equal "${FUNCNAME[0]}" \
+    ":x: Below the minimum of 80% for the changed lines. status=1" \
+    "$(judge_minimum 5000 1001 80)"
+}
+
+test_should_pass_without_counted_lines() {
+  expect_equal "${FUNCNAME[0]}" \
+    ":white_check_mark: No counted changed lines to check against the minimum of 80%. status=0" \
+    "$(judge_minimum 0 0 80)"
+}
+
+run_with_status() {
+  local status=0
+  "$@" >/dev/null 2>&1 || status=$?
+  echo "$status"
+}
+
+test_should_reject_usage_errors() {
+  expect_equal "${FUNCNAME[0]}: no arguments" 2 "$(run_with_status "$coverage_report")"
+  expect_equal "${FUNCNAME[0]}: four arguments" 2 \
+    "$(run_with_status "$coverage_report" a b 80 d)"
+  expect_equal "${FUNCNAME[0]}: minimum over 100" 2 \
+    "$(run_with_status "$coverage_report" a origin/main 101)"
+  expect_equal "${FUNCNAME[0]}: minimum with leading zero" 2 \
+    "$(run_with_status "$coverage_report" a origin/main 080)"
+  expect_equal "${FUNCNAME[0]}: minimum without base ref" 2 \
+    "$(run_with_status "$coverage_report" a '' 80)"
+}
+
+run_git() {
+  # Skips the hooks of the user's global configuration, which could fail the commit.
+  git -C "$repository" -c core.hooksPath=/dev/null "$@"
+}
+
+# Builds a repository where the working tree adds one line to each of three
+# files, and an LCOV that covers the line in A.swift only.
+make_repository() {
+  repository="$work_directory/repository"
+  mkdir -p "$repository/Something/Sub"
+  run_git init --quiet
+  run_git config user.name Test
+  run_git config user.email test@example.com
+  run_git config commit.gpgsign false
+  local path
+  for path in Something/A.swift Something/Sub/B.swift Something/C+Live.swift; do
+    echo first >"$repository/$path"
+  done
+  echo 'Something/*+Live.swift' >"$repository/.coverage-ignore"
+  run_git add --all
+  run_git commit --quiet --message Commit
+  for path in Something/A.swift Something/Sub/B.swift Something/C+Live.swift; do
+    echo second >>"$repository/$path"
+  done
+  printf '%s\n' \
+    SF:Something/A.swift DA:2,1 end_of_record \
+    SF:Something/Sub/B.swift DA:2,0 end_of_record \
+    SF:Something/C+Live.swift DA:2,0 end_of_record >"$work_directory/coverage.lcov"
+}
+
+test_should_count_nested_files_without_ignored_ones_from_any_directory() {
+  make_repository
+  local json_file="$work_directory/changed.json"
+  (cd "$repository/Something/Sub" \
+    && print_changed_lines "$work_directory/coverage.lcov" HEAD "$repository" "$json_file" \
+      >/dev/null)
+  expect_equal "${FUNCNAME[0]}: files" "Something/A.swift Something/Sub/B.swift" \
+    "$(jq -r '.src_stats | keys | join(" ")' "$json_file")"
+  expect_equal "${FUNCNAME[0]}: uncovered lines" 1 "$(jq '.total_num_violations' "$json_file")"
+}
+
+test_should_round_share_half_up_to_one_decimal_place
+test_should_meet_minimum_at_exact_share
+test_should_fall_below_minimum_just_under_share
+test_should_pass_without_counted_lines
+test_should_reject_usage_errors
+test_should_count_nested_files_without_ignored_ones_from_any_directory
+
+if [[ "$failure_count" -gt 0 ]]; then
+  echo "$failure_count failed" >&2
+  exit 1
+fi
+echo "all passed"

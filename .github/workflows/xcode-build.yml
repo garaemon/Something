@@ -43,6 +43,9 @@ jobs:
     - name: Test closure-label-lint
       run: mise run test-lint-tools
 
+    - name: Test coverage-report.sh
+      run: mise run test-coverage-report
+
     - name: Lint with swift-format, SwiftLint, ShellCheck, and closure-label-lint
       run: mise run lint
 

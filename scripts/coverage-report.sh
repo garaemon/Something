@@ -137,4 +137,8 @@ main() {
   return "$exit_status"
 }
 
-main "$@"
+# Runs only when executed, so that scripts/test-coverage-report.sh can source
+# the functions.
+if [[ "${BASH_SOURCE[0]}" == "$0" ]]; then
+  main "$@"
+fi

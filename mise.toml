@@ -67,6 +67,10 @@ run = [
 description = "Run the unit tests of closure-label-lint"
 run = "swift test --package-path Tools/ClosureLabelLint"
 
+[tasks.test-coverage-report]
+description = "Run the tests of scripts/coverage-report.sh"
+run = "scripts/test-coverage-report.sh"
+
 [tasks.install-hooks]
 description = "Use the Git hooks in .githooks: lint on every commit, and link Local.xcconfig into each new worktree"
 run = "git config core.hooksPath .githooks"
