@@ -45,7 +45,8 @@ struct AICommandSettingsSection: View {
                 "Type the shortcut, a space, and the text in the launcher to run the command "
                     + "on that text. An empty field keeps \"\(command.keyword)\". In the prompt, "
                     + "\(AIPromptTemplate.textPlaceholder) stands for the text, and "
-                    + "\(AIPromptTemplate.targetLanguagePlaceholder) for English or Japanese."
+                    + "\(AIPromptTemplate.targetLanguagePlaceholder) for the language of the "
+                    + "Translation section that the text goes into."
             )
             if sharesKeyword(command.id) {
                 Text("Another AI command has the same shortcut. The launcher lists both.")

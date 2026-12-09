@@ -11,7 +11,7 @@ final class AICommandTests: XCTestCase {
 
     func test_should_keep_a_language_placeholder_typed_in_the_text() {
         let prompt = AIPromptTemplate(template: "{targetLanguage}: {text}")
-            .render(text: "say {targetLanguage}")
+            .render(text: "say {targetLanguage}", languagePair: .japaneseEnglish)
 
         XCTAssertEqual(prompt, "Japanese: say {targetLanguage}")
     }
@@ -29,11 +29,11 @@ final class AICommandTests: XCTestCase {
     func test_should_put_the_trimmed_text_in_place_of_the_placeholder() {
         let template = AIPromptTemplate(template: "Fix this:\n{text}\nThanks")
 
-        XCTAssertEqual(template.render(text: "  i has a pen\n"), "Fix this:\ni has a pen\nThanks")
+        XCTAssertEqual(template.render(text: "  i has a pen\n", languagePair: .japaneseEnglish), "Fix this:\ni has a pen\nThanks")
     }
 
     func test_should_ask_for_only_the_improved_text() {
-        let prompt = proofread.promptTemplate.render(text: "i has a pen")
+        let prompt = proofread.promptTemplate.render(text: "i has a pen", languagePair: .japaneseEnglish)
 
         XCTAssertTrue(prompt.contains("only the improved text"))
         XCTAssertTrue(prompt.contains("i has a pen"))
@@ -214,10 +214,10 @@ final class AICommandRunnerTests: XCTestCase {
         let provider = FakeLLMProvider(chunks: [])
         let command = proofread
 
-        AICommandRunner(provider: provider, copyText: { _ in })
+        AICommandRunner(provider: provider, copyText: { _ in }, languagePair: .japaneseEnglish)
             .run(command, input: .selection("i has a pen"), in: LauncherViewModel(sources: []))
 
-        XCTAssertEqual(provider.prompts, [command.promptTemplate.render(text: "i has a pen")])
+        XCTAssertEqual(provider.prompts, [command.promptTemplate.render(text: "i has a pen", languagePair: .japaneseEnglish)])
     }
 
     func test_should_render_the_prompt_with_the_language_pair_of_the_runner() throws {
@@ -237,7 +237,8 @@ final class AICommandRunnerTests: XCTestCase {
         let viewModel = LauncherViewModel(sources: [])
         let runner = AICommandRunner(
             provider: FakeLLMProvider(chunks: ["I have ", "a pen."]),
-            copyText: { _ in }
+            copyText: { _ in },
+            languagePair: .japaneseEnglish
         )
 
         runner.run(proofread, input: .selection("i has a pen"), in: viewModel)
@@ -253,7 +254,8 @@ final class AICommandRunnerTests: XCTestCase {
         viewModel.pasteText = { text, _ in pastedTexts.append(text) }
         let runner = AICommandRunner(
             provider: FakeLLMProvider(chunks: ["I have a pen.\n"]),
-            copyText: { _ in }
+            copyText: { _ in },
+            languagePair: .japaneseEnglish
         )
 
         runner.run(proofread, input: .selection("i has a pen\n\n"), in: viewModel)
@@ -265,7 +267,8 @@ final class AICommandRunnerTests: XCTestCase {
 
     func test_should_show_the_trimmed_selection_above_the_answer() {
         let viewModel = LauncherViewModel(sources: [])
-        let runner = AICommandRunner(provider: FakeLLMProvider(chunks: []), copyText: { _ in })
+        let runner = AICommandRunner(
+            provider: FakeLLMProvider(chunks: []), copyText: { _ in }, languagePair: .japaneseEnglish)
 
         runner.run(proofread, input: .selection("  i has a pen\n"), in: viewModel)
 
@@ -274,7 +277,8 @@ final class AICommandRunnerTests: XCTestCase {
 
     func test_should_not_repeat_typed_text_that_the_query_field_shows() {
         let viewModel = LauncherViewModel(sources: [])
-        let runner = AICommandRunner(provider: FakeLLMProvider(chunks: []), copyText: { _ in })
+        let runner = AICommandRunner(
+            provider: FakeLLMProvider(chunks: []), copyText: { _ in }, languagePair: .japaneseEnglish)
 
         runner.run(proofread, input: .typed("i has a pen"), in: viewModel)
 
@@ -283,7 +287,8 @@ final class AICommandRunnerTests: XCTestCase {
 
     func test_should_replace_the_built_in_copy_of_the_panel() {
         let viewModel = LauncherViewModel(sources: [])
-        let runner = AICommandRunner(provider: FakeLLMProvider(chunks: []), copyText: { _ in })
+        let runner = AICommandRunner(
+            provider: FakeLLMProvider(chunks: []), copyText: { _ in }, languagePair: .japaneseEnglish)
 
         runner.run(proofread, input: .selection("i has a pen"), in: viewModel)
 
@@ -295,7 +300,8 @@ final class AICommandRunnerTests: XCTestCase {
         let viewModel = LauncherViewModel(sources: [])
         let runner = AICommandRunner(
             provider: FakeLLMProvider(chunks: ["I have a pen.\n"]),
-            copyText: { copiedTexts.append($0) }
+            copyText: { copiedTexts.append($0) },
+            languagePair: .japaneseEnglish
         )
 
         runner.run(proofread, input: .typed("i has a pen"), in: viewModel)

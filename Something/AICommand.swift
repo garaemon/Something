@@ -61,7 +61,7 @@ struct AIPromptTemplate: Equatable {
     /// `{targetLanguage}`.
     func render(
         text: String,
-        languagePair: TranslationLanguagePair = .japaneseEnglish
+        languagePair: TranslationLanguagePair
     ) -> String {
         let trimmedText = text.trimmingCharacters(in: .whitespacesAndNewlines)
         let targetLanguage = languagePair.targetLanguage(forText: trimmedText)
@@ -179,7 +179,7 @@ struct AICommand: Equatable {
         symbolName: "character.bubble",
         promptTemplate: AIPromptTemplate(
             template: """
-                You are a translator between English and Japanese. Translate the \
+                You are a professional translator. Translate the \
                 text between the <text> tags into {targetLanguage}. Keep the \
                 meaning, the tone, and the formatting, such as line breaks, lists, \
                 and Markdown.

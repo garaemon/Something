@@ -371,6 +371,7 @@ final class AppSettingsTests: XCTestCase {
         XCTAssertEqual(settings.llmBaseURL, AppSettings.defaultLLMBaseURL)
         XCTAssertEqual(settings.llmModelName, "")
     }
+
     func test_should_translate_between_japanese_and_english_when_nothing_is_saved() {
         let settings = AppSettings(userDefaults: makeUserDefaults())
 
