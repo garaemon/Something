@@ -236,8 +236,9 @@ private struct KindBadge: View {
     }
 }
 
-/// The result panel: the quoted source text, if any, above a scrolling, selectable
-/// answer, with a footer of actions.
+/// The result panel: the quoted source text, if any, above a scrolling answer,
+/// with a footer of actions. The answer is selectable, except when it shows
+/// the highlighted changes.
 private struct ResultPanelView: View {
     @ObservedObject var panel: ResultPanelModel
     let copyText: (String) -> Void
