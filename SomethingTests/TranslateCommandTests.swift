@@ -10,19 +10,28 @@ final class TranslateCommandTests: XCTestCase {
     }
 
     func test_should_translate_english_into_japanese() {
-        let prompt = translate.promptTemplate.render(text: "Good morning")
+        let prompt = translate.promptTemplate.render(text: "Good morning", languagePair: .japaneseEnglish)
 
         XCTAssertTrue(prompt.contains("into Japanese"))
     }
 
     func test_should_translate_japanese_into_english() {
-        let prompt = translate.promptTemplate.render(text: "おはようございます")
+        let prompt = translate.promptTemplate.render(text: "おはようございます", languagePair: .japaneseEnglish)
 
         XCTAssertTrue(prompt.contains("into English"))
     }
 
+    func test_should_not_name_a_language_outside_the_pair_in_the_prompt() throws {
+        let pair = try XCTUnwrap(
+            TranslationLanguagePair(nativeLanguage: .english, foreignLanguage: .german))
+
+        let prompt = translate.promptTemplate.render(text: "Good morning", languagePair: pair)
+
+        XCTAssertFalse(prompt.contains("Japanese"))
+    }
+
     func test_should_put_the_text_into_the_translation_prompt() {
-        let prompt = translate.promptTemplate.render(text: "Good morning")
+        let prompt = translate.promptTemplate.render(text: "Good morning", languagePair: .japaneseEnglish)
 
         XCTAssertTrue(prompt.contains("Good morning"))
     }

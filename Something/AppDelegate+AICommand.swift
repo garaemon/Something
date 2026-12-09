@@ -53,7 +53,8 @@ extension AppDelegate {
         )
         let runner = AICommandRunner(
             provider: makeNonThinkingLLMProvider(),
-            copyText: PasteboardWriter.copyText
+            copyText: PasteboardWriter.copyText,
+            languagePair: settings.translationLanguagePair
         )
         runner.run(command, input: input, in: launcherViewModel)
     }
