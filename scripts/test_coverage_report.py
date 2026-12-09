@@ -150,6 +150,19 @@ class MinimumTest(unittest.TestCase):
             ),
         )
 
+    def test_should_reject_xccov_report_with_text_count(self) -> None:
+        report = json.loads(SAMPLE_REPORT_JSON)
+        report["targets"][0]["coveredLines"] = "6"
+
+        with self.assertRaises(ValueError):
+            parse_coverage_summary(json.dumps(report))
+
+    def test_should_reject_xccov_line_with_text_number(self) -> None:
+        archive_json = json.dumps({"/repo/A.swift": [{"line": "2", "isExecutable": True}]})
+
+        with self.assertRaises(ValueError):
+            convert_to_lcov(archive_json, Path("/repo"))
+
     def test_should_reject_diff_cover_report_without_counts(self) -> None:
         with self.assertRaises(ValueError):
             read_line_counts("{}")

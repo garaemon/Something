@@ -21,7 +21,7 @@ from collections.abc import Sequence
 from dataclasses import dataclass
 from enum import IntEnum
 from pathlib import Path
-from typing import NotRequired, TypedDict, assert_never
+from typing import assert_never
 
 USAGE = "usage: coverage_report.py <path to .xcresult> [base ref] [minimum percent]"
 MINIMUM_PATTERN = re.compile(r"100|[1-9]?[0-9]", re.ASCII)
@@ -68,24 +68,6 @@ class Options:
     # Absolute.
     result_bundle: Path
     request: ReportRequest
-
-
-class XccovTotal(TypedDict):
-    """A target or a file in `xccov view --report --json`."""
-
-    name: str
-    lineCoverage: float
-    coveredLines: int
-    executableLines: int
-
-
-class XccovLine(TypedDict):
-    """A line in `xccov view --archive --json`."""
-
-    line: int
-    isExecutable: bool
-    # Left out for a line that is not executable.
-    executionCount: NotRequired[int]
 
 
 @dataclass(frozen=True)
@@ -142,7 +124,7 @@ def main(arguments: Sequence[str]) -> int:
         return ExitStatus.USAGE
     try:
         report = build_report(options)
-    except (subprocess.CalledProcessError, OSError, ValueError, KeyError) as error:
+    except (subprocess.CalledProcessError, OSError, ValueError) as error:
         print(f"coverage_report.py: {error}", file=sys.stderr)
         return ExitStatus.FAILURE
     sys.stdout.write("\n".join(report.lines) + "\n")
@@ -226,20 +208,27 @@ def find_repository_root() -> Path:
 
 
 def parse_coverage_summary(report_json: str) -> CoverageSummary:
-    """Parses `xccov view --report --json`. Raises KeyError or ValueError when malformed."""
-    targets = json.loads(report_json)["targets"]
+    """Parses `xccov view --report --json`. Raises ValueError when malformed."""
+    targets = [
+        read_object(target) for target in read_list(read_object(json.loads(report_json)), "targets")
+    ]
     return CoverageSummary(
         targets=[parse_total(target) for target in targets],
-        files=[parse_total(file) for target in targets for file in target["files"]],
+        files=[
+            parse_total(read_object(file))
+            for target in targets
+            for file in read_list(target, "files")
+        ],
     )
 
 
-def parse_total(total: XccovTotal) -> CoverageTotal:
+def parse_total(total: dict[str, object]) -> CoverageTotal:
+    """Reads a target or a file of the xccov report."""
     return CoverageTotal(
-        name=total["name"],
-        line_coverage=float(total["lineCoverage"]),
-        covered_lines=total["coveredLines"],
-        executable_lines=total["executableLines"],
+        name=read_str(total, "name"),
+        line_coverage=read_number(total, "lineCoverage"),
+        covered_lines=read_int(total, "coveredLines"),
+        executable_lines=read_int(total, "executableLines"),
     )
 
 
@@ -289,14 +278,16 @@ def convert_to_lcov(archive_json: str, repository_root: Path) -> str:
 
     The paths become relative to repository_root, as git names them.
     """
-    lines_by_file: dict[str, list[XccovLine]] = json.loads(archive_json)
+    lines_by_file = read_object(json.loads(archive_json))
     records: list[str] = []
-    for absolute_path, lines in lines_by_file.items():
+    for absolute_path in lines_by_file:
         relative_path = os.path.relpath(absolute_path, repository_root)
+        lines = [read_object(line) for line in read_list(lines_by_file, absolute_path)]
+        # xccov leaves out the execution count of a line that is not executable.
         hits = [
-            f"DA:{line['line']},{line.get('executionCount', 0)}"
+            f"DA:{read_int(line, 'line')},{read_int(line, 'executionCount')}"
             for line in lines
-            if line["isExecutable"]
+            if read_bool(line, "isExecutable")
         ]
         records += [f"SF:{relative_path}", *hits, "end_of_record"]
     return "\n".join(records) + "\n"
@@ -336,12 +327,11 @@ def measure_changed_lines(lcov: str, base_ref: str, repository_root: Path) -> Ch
 
 def read_line_counts(diff_cover_json: str) -> LineCounts:
     """Reads the counts of a diff-cover JSON report. Raises ValueError without them."""
-    report = json.loads(diff_cover_json)
-    executable = report.get("total_num_lines")
-    uncovered = report.get("total_num_violations")
-    if not isinstance(executable, int) or not isinstance(uncovered, int):
-        raise ValueError(f"no line counts in the diff-cover report: {diff_cover_json[:200]}")
-    return LineCounts(executable=executable, uncovered=uncovered)
+    report = read_object(json.loads(diff_cover_json))
+    return LineCounts(
+        executable=read_int(report, "total_num_lines"),
+        uncovered=read_int(report, "total_num_violations"),
+    )
 
 
 def demote_headings(markdown: str) -> list[str]:
@@ -364,6 +354,56 @@ def judge_minimum(counts: LineCounts, minimum: int) -> Verdict:
         f":white_check_mark: Meets the minimum of {minimum}% for the changed lines.",
         is_below=False,
     )
+
+
+def read_object(value: object) -> dict[str, object]:
+    """Narrows a decoded JSON value to an object. Raises ValueError otherwise."""
+    if not isinstance(value, dict):
+        raise ValueError(f"expected a JSON object, got {value!r:.200}")
+    # json.loads makes objects with string keys, which isinstance cannot narrow further.
+    return value  # pyright: ignore[reportUnknownVariableType]
+
+
+def read_field(container: dict[str, object], key: str) -> object:
+    if key not in container:
+        raise ValueError(f"missing JSON field {key!r}")
+    return container[key]
+
+
+def read_list(container: dict[str, object], key: str) -> list[object]:
+    value = read_field(container, key)
+    if not isinstance(value, list):
+        raise ValueError(f"JSON field {key!r} is not a list")
+    return value  # pyright: ignore[reportUnknownVariableType]
+
+
+def read_str(container: dict[str, object], key: str) -> str:
+    value = read_field(container, key)
+    if not isinstance(value, str):
+        raise ValueError(f"JSON field {key!r} is not a string")
+    return value
+
+
+def read_bool(container: dict[str, object], key: str) -> bool:
+    value = read_field(container, key)
+    if not isinstance(value, bool):
+        raise ValueError(f"JSON field {key!r} is not a boolean")
+    return value
+
+
+def read_int(container: dict[str, object], key: str) -> int:
+    value = read_field(container, key)
+    # bool is a subclass of int, and true is no line count.
+    if not isinstance(value, int) or isinstance(value, bool):
+        raise ValueError(f"JSON field {key!r} is not an integer")
+    return value
+
+
+def read_number(container: dict[str, object], key: str) -> float:
+    value = read_field(container, key)
+    if not isinstance(value, int | float) or isinstance(value, bool):
+        raise ValueError(f"JSON field {key!r} is not a number")
+    return float(value)
 
 
 if __name__ == "__main__":
