@@ -83,8 +83,8 @@ struct AICommandRunner {
             ? Self.makeSingleTextStream(Self.noChangesMessage)
             : provider.streamCompletion(
                 prompt: AIExplanationPrompt.make(
-                    original: trimmedInput,
-                    revised: trimmedAnswer,
+                    original: input.text,
+                    revised: answer,
                     language: languagePair.nativeLanguage
                 )
             )
