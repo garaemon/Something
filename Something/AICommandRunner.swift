@@ -63,24 +63,43 @@ struct AICommandRunner {
         }
     }
 
+    /// The explanation of an answer equal to its input.
+    static let noChangesMessage = "The answer is the same as the input."
+
     /// Replaces the panel of the answer with one that streams why `answer`
     /// changed the text of `input`, in the native language of the settings.
+    /// An answer equal to the input gets `noChangesMessage` without a
+    /// request, because the model would invent changes to explain.
     @MainActor
     private func explainChanges(
         of input: AICommandInput,
         answer: String,
         in viewModel: LauncherViewModel
     ) {
-        let prompt = AIExplanationPrompt.make(
-            original: input.text,
-            revised: answer,
-            language: languagePair.nativeLanguage
-        )
+        let trimmedInput = input.text.trimmingCharacters(in: .whitespacesAndNewlines)
+        let trimmedAnswer = answer.trimmingCharacters(in: .whitespacesAndNewlines)
+        let stream =
+            trimmedInput == trimmedAnswer
+            ? Self.makeSingleTextStream(Self.noChangesMessage)
+            : provider.streamCompletion(
+                prompt: AIExplanationPrompt.make(
+                    original: trimmedInput,
+                    revised: trimmedAnswer,
+                    language: languagePair.nativeLanguage
+                )
+            )
         viewModel.showResult(
             title: AICommandResultAction.explainChanges.title,
-            sourceText: answer.trimmingCharacters(in: .whitespacesAndNewlines),
-            stream: provider.streamCompletion(prompt: prompt),
+            sourceText: trimmedAnswer,
+            stream: stream,
             actions: []
         )
+    }
+
+    private static func makeSingleTextStream(_ text: String) -> AsyncThrowingStream<String, Error> {
+        AsyncThrowingStream { continuation in
+            continuation.yield(text)
+            continuation.finish()
+        }
     }
 }

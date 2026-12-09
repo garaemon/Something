@@ -28,10 +28,10 @@ final class AICommandExplanationTests: XCTestCase {
         XCTAssertFalse(actions.contains(.explainChanges))
     }
 
-    private func runExplanation(provider: FakeLLMProvider) async -> LauncherViewModel {
+    private func runExplanation(provider: FakeLLMProvider, input: String = "i has a pen") async -> LauncherViewModel {
         let viewModel = LauncherViewModel(sources: [])
         AICommandRunner(provider: provider, copyText: { _ in }, languagePair: .japaneseEnglish)
-            .run(.proofreadEnglish, input: .typed("i has a pen"), in: viewModel)
+            .run(.proofreadEnglish, input: .typed(input), in: viewModel)
         await viewModel.resultPanel?.waitUntilDone()
         let explainAction = viewModel.resultPanel?.actions.first { $0.title == AICommandResultAction.explainChanges.title }
         explainAction.map { viewModel.resultPanel?.perform($0) }
@@ -57,6 +57,21 @@ final class AICommandExplanationTests: XCTestCase {
         let explainAction = viewModel.resultPanel?.actions.first { $0.title == AICommandResultAction.explainChanges.title }
 
         XCTAssertEqual(explainAction?.requiresFinishedText, true)
+    }
+
+    func test_should_not_ask_the_model_to_explain_an_unchanged_answer() async {
+        let provider = FakeLLMProvider(chunks: ["I have a pen.\n"])
+
+        _ = await runExplanation(provider: provider, input: " I have a pen.")
+
+        XCTAssertEqual(provider.prompts.count, 1)
+    }
+
+    func test_should_say_that_nothing_changed_for_an_unchanged_answer() async {
+        let viewModel = await runExplanation(provider: FakeLLMProvider(chunks: ["I have a pen."]), input: "I have a pen.")
+        await viewModel.resultPanel?.waitUntilDone()
+
+        XCTAssertEqual(viewModel.resultPanel?.state, .finished(AICommandRunner.noChangesMessage))
     }
 
     func test_should_open_a_panel_titled_for_the_explanation() async {
