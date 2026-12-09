@@ -2,8 +2,9 @@
 set -euo pipefail
 
 # Tests scripts/coverage-report.sh without a result bundle: the percent
-# format, the verdict on the minimum, the usage errors, and the changed lines
-# that diff-cover reads from a throwaway Git repository and a hand-written LCOV.
+# format, the verdict on the minimum, the usage errors, the LCOV conversion,
+# the totals and the file table, and the changed lines that diff-cover reads
+# from a throwaway Git repository and a hand-written LCOV.
 # Run it with `mise run test-coverage-report`: a mise shim cannot resolve
 # diff-cover inside the throwaway repository, which has no mise.toml.
 
@@ -72,6 +73,40 @@ test_should_pass_without_counted_lines() {
     "$(judge_minimum 0 0 80)"
 }
 
+# Stands in for xcrun in the sourced functions, so that they read the xccov
+# JSON in xccov_output_file instead of a result bundle.
+xcrun() {
+  cat "$xccov_output_file"
+}
+
+test_should_convert_executable_lines_to_lcov_relative_to_root() {
+  xccov_output_file="$work_directory/archive.json"
+  printf '%s\n' '{"/repo/Something/A.swift": [' \
+    '{"line": 1, "isExecutable": false},' \
+    '{"line": 2, "isExecutable": true, "executionCount": 3},' \
+    '{"line": 3, "isExecutable": true, "executionCount": 0}]}' >"$xccov_output_file"
+  write_lcov unused.xcresult /repo "$work_directory/converted.lcov"
+  expect_equal "${FUNCNAME[0]}" "SF:Something/A.swift DA:2,3 DA:3,0 end_of_record " \
+    "$(tr '\n' ' ' <"$work_directory/converted.lcov")"
+}
+
+readonly sample_report_json='{"targets": [{"name": "Something.app", "lineCoverage": 0.75,
+  "coveredLines": 6, "executableLines": 8, "files": [
+  {"name": "B.swift", "lineCoverage": 1, "coveredLines": 4, "executableLines": 4},
+  {"name": "C.swift", "lineCoverage": 0.5, "coveredLines": 1, "executableLines": 2},
+  {"name": "A.swift", "lineCoverage": 0.5, "coveredLines": 1, "executableLines": 2}]}]}'
+
+test_should_print_target_totals() {
+  expect_equal "${FUNCNAME[0]}" "**Something.app**: 75.0% (6 / 8 lines)" \
+    "$(print_target_totals "$sample_report_json")"
+}
+
+test_should_list_files_least_covered_first() {
+  expect_equal "${FUNCNAME[0]}" \
+    "| A.swift | 50.0% | 1 / 2 | | C.swift | 50.0% | 1 / 2 | | B.swift | 100.0% | 4 / 4 |" \
+    "$(print_file_table "$sample_report_json" | grep '\.swift' | tr '\n' ' ' | sed 's/ $//')"
+}
+
 run_with_status() {
   local status=0
   "$@" >/dev/null 2>&1 || status=$?
@@ -136,6 +171,9 @@ test_should_meet_minimum_at_exact_share
 test_should_fall_below_minimum_just_under_share
 test_should_pass_without_counted_lines
 test_should_reject_usage_errors
+test_should_convert_executable_lines_to_lcov_relative_to_root
+test_should_print_target_totals
+test_should_list_files_least_covered_first
 test_should_count_nested_files_without_ignored_ones_from_any_directory
 
 if [[ "$failure_count" -gt 0 ]]; then
