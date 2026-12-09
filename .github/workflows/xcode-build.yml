@@ -46,7 +46,7 @@ jobs:
     - name: Test coverage_report.py
       run: mise run test-coverage-report
 
-    - name: Lint with swift-format, SwiftLint, ShellCheck, Ruff, and closure-label-lint
+    - name: Lint with swift-format, SwiftLint, ShellCheck, Ruff, Pyright, and closure-label-lint
       run: mise run lint
 
   build:

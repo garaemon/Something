@@ -3,6 +3,8 @@
 "pipx:diff-cover" = "12.0.0"
 # Runs scripts/coverage_report.py.
 python = "3.12"
+# Type-checks scripts/. The nodejs extra brings the Node.js that pyright runs on.
+"pipx:pyright" = { version = "1.1.414", extras = "nodejs" }
 ruff = "0.17.6"
 shellcheck = "0.11.0"
 swiftlint = "0.65.1"
@@ -54,7 +56,7 @@ description = "Format the app sources with swift-format"
 run = "xcrun swift-format format --in-place --recursive Something"
 
 [tasks.lint]
-description = "Lint the app sources with swift-format, SwiftLint, and closure-label-lint, the shell scripts with ShellCheck, and the Python scripts with Ruff"
+description = "Lint the app sources with swift-format, SwiftLint, and closure-label-lint, the shell scripts with ShellCheck, and the Python scripts with Ruff and Pyright"
 # The Git hooks have no file extension, so .githooks is listed by path. Untracked
 # scripts are included so that a new script fails before its first commit.
 run = [
@@ -63,6 +65,7 @@ run = [
   "git ls-files -z --cached --others --exclude-standard -- '*.sh' '*.bash' '.githooks/*' | xargs -0 shellcheck",
   "ruff check scripts",
   "ruff format --check scripts",
+  "pyright --project scripts/pyrightconfig.json scripts",
   "swift run --quiet --package-path Tools/ClosureLabelLint closure-label-lint Something",
 ]
 

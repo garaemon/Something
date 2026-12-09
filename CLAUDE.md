@@ -79,6 +79,7 @@ Lint the sources with these tools:
 - `closure-label-lint` (`Tools/ClosureLabelLint`) reports trailing closures that hide a closure label in the app sources. It is a swift-syntax package, and its first run builds swift-syntax for a few minutes.
 - [ShellCheck](https://www.shellcheck.net) checks the shell scripts (`*.sh`, `*.bash`, and the hooks in `.githooks/`).
 - [Ruff](https://docs.astral.sh/ruff/) checks and formats the Python scripts in `scripts/` (`scripts/ruff.toml`).
+- [Pyright](https://github.com/microsoft/pyright) type-checks the Python scripts in `scripts/` in strict mode (`scripts/pyrightconfig.json`).
 
 ```bash
 mise run lint
