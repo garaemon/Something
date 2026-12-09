@@ -41,12 +41,19 @@ struct ResultAction: Identifiable {
 @MainActor
 final class ResultPanelModel: ObservableObject {
     @Published private(set) var state = ResultPanelState.idle
+    /// What the finished answer changed in `changeBaseText`, for the view to
+    /// highlight. Nil before the answer finishes, without a base text, and
+    /// for texts too long to compare.
+    @Published private(set) var changes: [TextChange]?
 
     let title: String
     /// The text that the request works on, shown above the answer so that
     /// the user can compare them. Nil when the caller shows the text
     /// elsewhere, such as in the query field or the panel title.
     let sourceText: String?
+    /// The text that the answer revises, such as a selection to proofread.
+    /// Nil when the answer is not a revision, such as a translation.
+    let changeBaseText: String?
     let actions: [ResultAction]
     private var streamTask: Task<Void, Never>?
 
@@ -56,9 +63,15 @@ final class ResultPanelModel: ObservableObject {
         !actions.contains { $0.replacesBuiltInCopy }
     }
 
-    init(title: String, sourceText: String? = nil, actions: [ResultAction]) {
+    init(
+        title: String,
+        sourceText: String? = nil,
+        changeBaseText: String? = nil,
+        actions: [ResultAction]
+    ) {
         self.title = title
         self.sourceText = sourceText
+        self.changeBaseText = changeBaseText
         self.actions = actions
     }
 
@@ -72,6 +85,7 @@ final class ResultPanelModel: ObservableObject {
     func start(stream: AsyncThrowingStream<String, Error>) {
         streamTask?.cancel()
         state = .loading
+        changes = nil
         streamTask = Task { [weak self] in
             await Self.consume(stream, show: { [weak self] in self?.show($0) })
         }
@@ -131,5 +145,10 @@ final class ResultPanelModel: ObservableObject {
 
     private func show(_ newState: ResultPanelState) {
         state = newState
+        guard case .finished(let answer) = newState, let changeBaseText else { return }
+        changes = WordDiff.makeChanges(
+            from: changeBaseText.trimmingCharacters(in: .whitespacesAndNewlines),
+            to: answer.trimmingCharacters(in: .whitespacesAndNewlines)
+        )
     }
 }

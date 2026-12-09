@@ -265,12 +265,38 @@ private struct ResultPanelView: View {
             EmptyView()
         case .loading:
             ProgressView().controlSize(.small)
-        case .streaming(let text), .finished(let text):
+        case .streaming(let text):
             Text(text).textSelection(.enabled)
+        case .finished(let text):
+            if let changes = panel.changes {
+                Text(Self.makeHighlightedText(changes)).textSelection(.enabled)
+            } else {
+                Text(text).textSelection(.enabled)
+            }
         case .failed(let message):
             Label(message, systemImage: "exclamationmark.triangle")
                 .foregroundStyle(Color.red)
                 .textSelection(.enabled)
+        }
+    }
+
+    /// The answer with its insertions on a green background and the removed
+    /// text of the input struck through in red, as in tracked changes.
+    private static func makeHighlightedText(_ changes: [TextChange]) -> AttributedString {
+        changes.reduce(into: AttributedString()) { highlightedText, change in
+            switch change {
+            case .unchanged(let text):
+                highlightedText += AttributedString(text)
+            case .inserted(let text):
+                var insertedText = AttributedString(text)
+                insertedText.backgroundColor = Color.green.opacity(0.3)
+                highlightedText += insertedText
+            case .removed(let text):
+                var removedText = AttributedString(text)
+                removedText.foregroundColor = Color.red
+                removedText.strikethroughStyle = .single
+                highlightedText += removedText
+            }
         }
     }
 

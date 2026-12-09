@@ -174,7 +174,8 @@ final class AICommandSourceTests: XCTestCase {
             title: "Fix",
             symbolName: "wand.and.stars",
             promptTemplate: AIPromptTemplate(template: "{text}"),
-            selectionActions: [.paste]
+            selectionActions: [.paste],
+            highlightsChanges: false
         )
         let source = AICommandSource(
             commands: [command],

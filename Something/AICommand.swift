@@ -99,6 +99,9 @@ struct AICommand: Equatable {
     /// The footer actions for a selection. The first one is the default one,
     /// which Return runs once the answer is complete.
     let selectionActions: [AICommandResultAction]
+    /// Whether the result panel highlights what the answer changed in the
+    /// input, which makes sense only when the answer revises the input.
+    let highlightsChanges: Bool
 
     /// The footer actions for `input`. Typed text and the clipboard get Copy
     /// alone, which runs on Return: a selection captured before the launcher
@@ -120,7 +123,8 @@ struct AICommand: Equatable {
             title: title,
             symbolName: symbolName,
             promptTemplate: promptTemplate,
-            selectionActions: selectionActions
+            selectionActions: selectionActions,
+            highlightsChanges: highlightsChanges
         )
     }
 
@@ -132,7 +136,8 @@ struct AICommand: Equatable {
             title: title,
             symbolName: symbolName,
             promptTemplate: newTemplate,
-            selectionActions: selectionActions
+            selectionActions: selectionActions,
+            highlightsChanges: highlightsChanges
         )
     }
 
@@ -172,7 +177,8 @@ struct AICommand: Equatable {
                 </text>
                 """
         ),
-        selectionActions: [.paste, .copy]
+        selectionActions: [.paste, .copy],
+        highlightsChanges: true
     )
 
     static let translate = AICommand(
@@ -195,7 +201,8 @@ struct AICommand: Equatable {
                 """
         ),
         // Copy comes first, because a translation is mostly for reading.
-        selectionActions: [.copy, .paste]
+        selectionActions: [.copy, .paste],
+        highlightsChanges: false
     )
 
     static let builtInCommands = [proofreadEnglish, translate]
