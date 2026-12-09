@@ -127,10 +127,11 @@ private struct CommonSuffixTable {
     // Dropping the original token wins a tie, so that a removal comes before
     // the insertion that replaces it.
     private func keepsMoreByRemoving(_ originalIndex: Int, _ revisedIndex: Int) -> Bool {
-        length(originalIndex + 1, revisedIndex) >= length(originalIndex, revisedIndex + 1)
+        readCommonLength(originalIndex + 1, revisedIndex)
+            >= readCommonLength(originalIndex, revisedIndex + 1)
     }
 
-    private func length(_ originalIndex: Int, _ revisedIndex: Int) -> UInt16 {
+    private func readCommonLength(_ originalIndex: Int, _ revisedIndex: Int) -> UInt16 {
         lengths[originalIndex * (revisedTokens.count + 1) + revisedIndex]
     }
 }
