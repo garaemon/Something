@@ -312,7 +312,11 @@ class RepositoryTest(unittest.TestCase):
         with contextlib.redirect_stderr(error_output):
             self.run_main("no-such-ref", "80")
 
-        self.assertIn("no-such-ref", error_output.getvalue())
+        # The command line in the exception also names the ref, so the test counts a line
+        # that only diff-cover writes.
+        self.assertEqual(
+            error_output.getvalue().count("Could not find the branch to compare to"), 1
+        )
 
     def test_should_print_sections_in_order_with_verdict(self) -> None:
         lines = self.run_main("HEAD", "51").lines
