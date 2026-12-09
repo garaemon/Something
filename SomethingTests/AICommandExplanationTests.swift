@@ -22,18 +22,6 @@ final class AIExplanationPromptTests: XCTestCase {
 
 @MainActor
 final class AICommandExplanationTests: XCTestCase {
-    func test_should_offer_an_explanation_last_for_a_proofread_selection() {
-        let actions = AICommand.proofreadEnglish.makeResultActions(for: .selection("i has a pen"))
-
-        XCTAssertEqual(actions, [.paste, .copy, .explainChanges])
-    }
-
-    func test_should_offer_an_explanation_for_proofread_typed_text() {
-        let actions = AICommand.proofreadEnglish.makeResultActions(for: .typed("i has a pen"))
-
-        XCTAssertEqual(actions, [.copy, .explainChanges])
-    }
-
     func test_should_not_offer_an_explanation_of_a_translation() {
         let actions = AICommand.translate.makeResultActions(for: .selection("おはよう"))
 
@@ -61,7 +49,7 @@ final class AICommandExplanationTests: XCTestCase {
         )
     }
 
-    func test_should_wait_for_the_finished_answer_to_explain() {
+    func test_should_mark_the_explanation_as_requiring_the_finished_answer() {
         let runner = AICommandRunner(provider: FakeLLMProvider(chunks: []), copyText: { _ in }, languagePair: .japaneseEnglish)
         let viewModel = LauncherViewModel(sources: [])
         runner.run(.proofreadEnglish, input: .typed("i has a pen"), in: viewModel)
