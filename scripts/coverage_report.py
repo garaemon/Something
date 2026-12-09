@@ -12,7 +12,6 @@ variable.
 """
 
 import json
-import math
 import os
 import re
 import subprocess
@@ -213,19 +212,22 @@ def parse_total(total: XccovTotal) -> CoverageTotal:
     )
 
 
-def format_percent(share: float) -> str:
-    """Returns a share from 0 to 1 as a percent with one decimal place, such as `9.0%`.
+def format_percent(covered: int, executable: int) -> str:
+    """Returns covered / executable as a percent with one decimal place, such as `9.0%`.
 
-    The share rounds half up, unlike round(), which rounds half to even. The fixed
-    decimal place lines up a right-aligned column of percentages.
+    Integer arithmetic rounds half up exactly, where a float share such as 0.5005 sits
+    just below the half. The fixed decimal place lines up a right-aligned column of
+    percentages. No executable lines count as 0.0%.
     """
-    permille = math.floor(share * 1000 + 0.5)
+    if executable == 0:
+        return "0.0%"
+    permille = (2000 * covered + executable) // (2 * executable)
     return f"{permille // 10}.{permille % 10}%"
 
 
 def render_target_totals(summary: CoverageSummary) -> list[str]:
     return [
-        f"**{target.name}**: {format_percent(target.line_coverage)}"
+        f"**{target.name}**: {format_percent(target.covered_lines, target.executable_lines)}"
         f" ({target.covered_lines} / {target.executable_lines} lines)"
         for target in summary.targets
     ]
@@ -235,7 +237,7 @@ def render_file_table(summary: CoverageSummary) -> list[str]:
     """Returns a collapsible table of the files, least covered first."""
     files = sorted(summary.files, key=lambda file: (file.line_coverage, file.name))
     rows = [
-        f"| {file.name} | {format_percent(file.line_coverage)}"
+        f"| {file.name} | {format_percent(file.covered_lines, file.executable_lines)}"
         f" | {file.covered_lines} / {file.executable_lines} |"
         for file in files
     ]

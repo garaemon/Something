@@ -73,12 +73,14 @@ ISOLATED_ENVIRONMENT = {
 
 
 class FormatTest(unittest.TestCase):
-    def test_should_round_share_half_up_to_one_decimal_place(self) -> None:
-        cases = {0: "0.0%", 0.09: "9.0%", 0.83959322033898309: "84.0%", 0.12345: "12.3%",
-                 0.1236: "12.4%", 0.0125: "1.3%", 1: "100.0%"}  # fmt: skip
-        for share, expected in cases.items():
-            with self.subTest(share=share):
-                self.assertEqual(format_percent(share), expected)
+    def test_should_round_half_up_to_one_decimal_place(self) -> None:
+        # 1001 / 2000 is 0.5005, which a float holds just below the half.
+        cases = {(0, 1): "0.0%", (9, 100): "9.0%", (1001, 2000): "50.1%",
+                 (12345, 100000): "12.3%", (1236, 10000): "12.4%", (125, 10000): "1.3%",
+                 (1, 1): "100.0%", (0, 0): "0.0%"}  # fmt: skip
+        for (covered, executable), expected in cases.items():
+            with self.subTest(covered=covered, executable=executable):
+                self.assertEqual(format_percent(covered, executable), expected)
 
     def test_should_print_target_totals(self) -> None:
         summary = parse_coverage_summary(SAMPLE_REPORT_JSON)
