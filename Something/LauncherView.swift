@@ -175,8 +175,7 @@ private struct CandidateRow: View {
 
     var body: some View {
         HStack(spacing: 8) {
-            Image(nsImage: icon)
-                .resizable()
+            iconView
                 .frame(width: 20, height: 20)
             // One line per row keeps the rows the same height when a long
             // window title meets the badge column.
@@ -193,6 +192,16 @@ private struct CandidateRow: View {
         .background(isSelected ? Color.accentColor : Color.clear)
     }
 
+    @ViewBuilder private var iconView: some View {
+        if case .emoji(let text) = candidate.icon {
+            Text(text)
+                .font(.system(size: 16))
+        } else {
+            Image(nsImage: icon)
+                .resizable()
+        }
+    }
+
     private var icon: NSImage {
         switch candidate.icon {
         case .applicationBundle(let application):
@@ -205,6 +214,9 @@ private struct CandidateRow: View {
             return ApplicationIconCache.shared.loadIcon(forFileExtension: fileExtension)
         case .systemSymbol(let symbolName):
             return NSImage(systemSymbolName: symbolName, accessibilityDescription: nil) ?? NSImage()
+        case .emoji:
+            // iconView draws an emoji as text instead.
+            return NSImage()
         }
     }
 }

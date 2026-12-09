@@ -19,6 +19,14 @@ extension AppDelegate {
             return QuicklinkSource.makeDefault(store: quicklinkStore)
         case .dictionary:
             return makeDictionarySource(selectedText: selection.text)
+        case .emoji:
+            return EmojiSource(
+                index: .bundled,
+                pasteEmoji: { [weak self] in
+                    self?.pasteBack($0, into: selection.sourceApplication)
+                },
+                copyEmoji: PasteboardWriter.copyText
+            )
         case .window:
             return Self.makeWindowSource([])
         case .application:

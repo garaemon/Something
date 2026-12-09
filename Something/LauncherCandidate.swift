@@ -42,6 +42,8 @@ enum LauncherCandidateIcon: Hashable {
     /// a generic document.
     case fileType(extension: String)
     case systemSymbol(String)
+    /// An emoji, drawn as text in the size of an icon.
+    case emoji(String)
 }
 
 /// The kind of thing that a row stands for, shown beside its name so that the
@@ -61,6 +63,7 @@ enum LauncherCandidateKind: CaseIterable {
     case task
     case dictionary
     case aiCommand
+    case emoji
 
     /// The short text of the badge, such as "Window".
     var label: String {
@@ -79,6 +82,7 @@ enum LauncherCandidateKind: CaseIterable {
         case .task: "Task"
         case .dictionary: "Dict"
         case .aiCommand: "AI"
+        case .emoji: "Emoji"
         }
     }
 
@@ -100,6 +104,7 @@ enum LauncherCandidateKind: CaseIterable {
         case .task: "checklist"
         case .dictionary: "book"
         case .aiCommand: "sparkles"
+        case .emoji: "face.smiling"
         }
     }
 }
