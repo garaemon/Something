@@ -94,11 +94,13 @@ final class ResultPanelModel: ObservableObject {
         }
     }
 
-    /// Stops the stream and returns to `idle`. Late chunks are dropped.
+    /// Stops the stream and the comparison and returns to `idle` without
+    /// changes. Late chunks are dropped.
     func cancel() {
         streamTask?.cancel()
         changesTask?.cancel()
         state = .idle
+        changes = nil
     }
 
     /// Runs `action` with the current text. Does nothing before the first

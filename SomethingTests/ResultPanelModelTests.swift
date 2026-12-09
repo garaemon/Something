@@ -214,6 +214,23 @@ final class ResultPanelChangeTests: XCTestCase {
         XCTAssertEqual(model.changes, [.unchanged("i "), .removed("has"), .inserted("have")])
     }
 
+    func test_should_drop_the_changes_when_a_new_stream_starts() async {
+        let model = await makeFinishedModel(changeBaseText: "i has", answer: "i have")
+
+        model.start(stream: AsyncThrowingStream<String, Error>.makeStream().stream)
+
+        XCTAssertNil(model.changes)
+    }
+
+    func test_should_drop_the_changes_on_cancel() async {
+        let model = await makeFinishedModel(changeBaseText: "i has", answer: "i have")
+
+        model.cancel()
+        await model.waitUntilDone()
+
+        XCTAssertNil(model.changes)
+    }
+
     func test_should_list_no_changes_without_a_base_text() async {
         let model = await makeFinishedModel(changeBaseText: nil, answer: "i have")
 
