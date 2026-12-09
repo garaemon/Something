@@ -11,6 +11,7 @@ import subprocess
 import tempfile
 import unittest
 from collections.abc import Sequence
+from dataclasses import dataclass
 from pathlib import Path
 from unittest import mock
 
@@ -18,6 +19,7 @@ import coverage_report
 from coverage_report import (
     ChangedLines,
     ExitStatus,
+    GatedChangedLines,
     LineCounts,
     TotalsOnly,
     UsageError,
@@ -165,7 +167,12 @@ class OptionsTest(unittest.TestCase):
     def test_should_measure_changed_lines_against_minimum(self) -> None:
         options = parse_options(["build/Test.xcresult", "origin/main", "80"], Path("/work"))
 
-        self.assertEqual(options.request, ChangedLines(base_ref="origin/main", minimum=80))
+        self.assertEqual(options.request, GatedChangedLines(base_ref="origin/main", minimum=80))
+
+    def test_should_measure_changed_lines_without_minimum(self) -> None:
+        options = parse_options(["build/Test.xcresult", "origin/main", ""], Path("/work"))
+
+        self.assertEqual(options.request, ChangedLines(base_ref="origin/main"))
 
     def test_should_reject_usage_errors(self) -> None:
         cases = {
@@ -184,6 +191,12 @@ class OptionsTest(unittest.TestCase):
         text = "# Sources that drive the real system.\r\n\r\n  Something/*+Live.swift  \r\n"
 
         self.assertEqual(read_ignore_globs(text), ["Something/*+Live.swift"])
+
+
+@dataclass(frozen=True)
+class MainResult:
+    status: int
+    lines: list[str]
 
 
 class ChangedLinesTest(unittest.TestCase):
@@ -240,13 +253,15 @@ class ChangedLinesTest(unittest.TestCase):
     def fake_xccov(self, arguments: Sequence[str]) -> str:
         return SAMPLE_REPORT_JSON if "--report" in arguments else self.make_archive_json()
 
-    def run_main(self, minimum: str) -> int:
+    def run_main(self, *arguments: str) -> MainResult:
+        output = io.StringIO()
         with (
             mock.patch.object(coverage_report, "run_xccov", self.fake_xccov),
             contextlib.chdir(self.repository),
-            contextlib.redirect_stdout(io.StringIO()),
+            contextlib.redirect_stdout(output),
         ):
-            return coverage_report.main(["unused.xcresult", "HEAD", minimum])
+            status = coverage_report.main(["unused.xcresult", *arguments])
+        return MainResult(status=status, lines=output.getvalue().splitlines())
 
     def test_should_count_nested_files_without_ignored_ones_from_any_directory(
         self,
@@ -259,10 +274,46 @@ class ChangedLinesTest(unittest.TestCase):
         self.assertEqual(result.counts, LineCounts(executable=2, uncovered=1))
 
     def test_should_exit_with_3_below_minimum(self) -> None:
-        self.assertEqual(self.run_main("51"), ExitStatus.BELOW_MINIMUM)
+        self.assertEqual(self.run_main("HEAD", "51").status, ExitStatus.BELOW_MINIMUM)
 
     def test_should_succeed_at_minimum(self) -> None:
-        self.assertEqual(self.run_main("50"), ExitStatus.SUCCESS)
+        self.assertEqual(self.run_main("HEAD", "50").status, ExitStatus.SUCCESS)
+
+    def test_should_print_sections_in_order_with_verdict(self) -> None:
+        lines = self.run_main("HEAD", "51").lines
+        expected_order = [
+            "## Unit Test Coverage",
+            "**Something.app**: 75.0% (6 / 8 lines)",
+            "### Diff Coverage",
+            ":x: Below the minimum of 51% for the changed lines.",
+            "<summary>Coverage by file</summary>",
+        ]
+
+        self.assertEqual([line for line in lines if line in expected_order], expected_order)
+
+    def test_should_print_changed_lines_without_verdict_when_no_minimum(self) -> None:
+        result = self.run_main("HEAD")
+
+        self.assertEqual(
+            (
+                result.status,
+                "### Diff Coverage" in result.lines,
+                any("minimum" in line for line in result.lines),
+            ),
+            (ExitStatus.SUCCESS, True, False),
+        )
+
+    def test_should_print_only_totals_and_files_without_base_ref(self) -> None:
+        summary = parse_coverage_summary(SAMPLE_REPORT_JSON)
+        expected = [
+            "## Unit Test Coverage",
+            "",
+            *render_target_totals(summary),
+            "",
+            *render_file_table(summary),
+        ]
+
+        self.assertEqual(self.run_main().lines, expected)
 
 
 if __name__ == "__main__":

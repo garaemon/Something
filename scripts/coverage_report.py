@@ -21,7 +21,7 @@ from collections.abc import Sequence
 from dataclasses import dataclass
 from enum import IntEnum
 from pathlib import Path
-from typing import NotRequired, TypedDict
+from typing import NotRequired, TypedDict, assert_never
 
 USAGE = "usage: coverage_report.py <path to .xcresult> [base ref] [minimum percent]"
 MINIMUM_PATTERN = re.compile(r"100|[1-9]?[0-9]", re.ASCII)
@@ -46,18 +46,28 @@ class TotalsOnly:
 
 @dataclass(frozen=True)
 class ChangedLines:
-    """Also measure the lines changed since base_ref, against minimum when it is given."""
+    """Also report the lines changed since the merge base with base_ref."""
+
+    base_ref: str
+
+
+@dataclass(frozen=True)
+class GatedChangedLines:
+    """Also report the changed lines, and fail when their coverage falls below minimum."""
 
     base_ref: str
     # A whole percent from 0 to 100.
-    minimum: int | None
+    minimum: int
+
+
+type ReportRequest = TotalsOnly | ChangedLines | GatedChangedLines
 
 
 @dataclass(frozen=True)
 class Options:
     # Absolute.
     result_bundle: Path
-    request: TotalsOnly | ChangedLines
+    request: ReportRequest
 
 
 class XccovTotal(TypedDict):
@@ -141,23 +151,39 @@ def main(arguments: Sequence[str]) -> int:
 
 def build_report(options: Options) -> Report:
     summary = parse_coverage_summary(run_xccov(["--report", "--json", str(options.result_bundle)]))
-    lines = ["## Unit Test Coverage", "", *render_target_totals(summary)]
-    status = ExitStatus.SUCCESS
-    if isinstance(options.request, ChangedLines):
-        repository_root = find_repository_root()
-        archive_json = run_xccov(["--archive", "--json", str(options.result_bundle)])
-        changed_lines = measure_changed_lines(
-            convert_to_lcov(archive_json, repository_root),
-            options.request.base_ref,
-            repository_root,
-        )
-        lines += ["", *demote_headings(changed_lines.markdown)]
-        if options.request.minimum is not None:
-            verdict = judge_minimum(changed_lines.counts, options.request.minimum)
-            lines += ["", verdict.message]
-            if verdict.is_below:
-                status = ExitStatus.BELOW_MINIMUM
-    return Report(lines=[*lines, "", *render_file_table(summary)], exit_status=status)
+    totals = ["## Unit Test Coverage", "", *render_target_totals(summary)]
+    file_table = ["", *render_file_table(summary)]
+    request = options.request
+    match request:
+        case TotalsOnly():
+            return Report(lines=totals + file_table, exit_status=ExitStatus.SUCCESS)
+        case ChangedLines(base_ref):
+            changed_lines = measure_bundle_changes(options.result_bundle, base_ref)
+            lines = [*totals, "", *demote_headings(changed_lines.markdown), *file_table]
+            return Report(lines=lines, exit_status=ExitStatus.SUCCESS)
+        case GatedChangedLines(base_ref, minimum):
+            changed_lines = measure_bundle_changes(options.result_bundle, base_ref)
+            verdict = judge_minimum(changed_lines.counts, minimum)
+            lines = [
+                *totals,
+                "",
+                *demote_headings(changed_lines.markdown),
+                "",
+                verdict.message,
+                *file_table,
+            ]
+            status = ExitStatus.BELOW_MINIMUM if verdict.is_below else ExitStatus.SUCCESS
+            return Report(lines=lines, exit_status=status)
+        case _:
+            assert_never(request)
+
+
+def measure_bundle_changes(result_bundle: Path, base_ref: str) -> ChangedLinesReport:
+    """Measures the changed lines with the line coverage of result_bundle."""
+    repository_root = find_repository_root()
+    archive_json = run_xccov(["--archive", "--json", str(result_bundle)])
+    lcov = convert_to_lcov(archive_json, repository_root)
+    return measure_changed_lines(lcov, base_ref, repository_root)
 
 
 def parse_options(arguments: Sequence[str], current_directory: Path) -> Options:
@@ -172,8 +198,13 @@ def parse_options(arguments: Sequence[str], current_directory: Path) -> Options:
         )
     if minimum_text and not base_ref:
         raise UsageError("error: the minimum percent needs a base ref to measure the changed lines")
-    minimum = int(minimum_text) if minimum_text else None
-    request = ChangedLines(base_ref=base_ref, minimum=minimum) if base_ref else TotalsOnly()
+    request: ReportRequest
+    if not base_ref:
+        request = TotalsOnly()
+    elif not minimum_text:
+        request = ChangedLines(base_ref=base_ref)
+    else:
+        request = GatedChangedLines(base_ref=base_ref, minimum=int(minimum_text))
     result_bundle = Path(os.path.normpath(current_directory / arguments[0]))
     return Options(result_bundle=result_bundle, request=request)
 
