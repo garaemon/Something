@@ -292,6 +292,12 @@ class ChangedLinesTest(unittest.TestCase):
     def test_should_succeed_at_minimum(self) -> None:
         self.assertEqual(self.run_main("HEAD", "50").status, ExitStatus.SUCCESS)
 
+    def test_should_fail_when_diff_cover_fails(self) -> None:
+        with contextlib.redirect_stderr(io.StringIO()):
+            status = self.run_main("no-such-ref", "80").status
+
+        self.assertEqual(status, ExitStatus.FAILURE)
+
     def test_should_print_sections_in_order_with_verdict(self) -> None:
         lines = self.run_main("HEAD", "51").lines
         expected_order = [
