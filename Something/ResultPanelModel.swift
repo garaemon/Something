@@ -94,8 +94,8 @@ final class ResultPanelModel: ObservableObject {
         }
     }
 
-    /// Stops the stream and the comparison and returns to `idle` without
-    /// changes. Late chunks are dropped.
+    /// Stops the stream and returns to `idle` without changes. Late chunks
+    /// and the result of a running comparison are dropped.
     func cancel() {
         streamTask?.cancel()
         changesTask?.cancel()
