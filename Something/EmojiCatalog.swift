@@ -127,13 +127,9 @@ struct EmojiIndex {
         var scalars = String.UnicodeScalarView()
         for scalar in text.unicodeScalars {
             // U+3041 (ぁ) to U+3096 (ゖ) sit 0x60 below their katakana.
-            if (0x3041...0x3096).contains(scalar.value),
-                let katakana = Unicode.Scalar(scalar.value + 0x60)
-            {
-                scalars.append(katakana)
-            } else {
-                scalars.append(scalar)
-            }
+            let isHiragana = (0x3041...0x3096).contains(scalar.value)
+            let folded = isHiragana ? Unicode.Scalar(scalar.value + 0x60) : nil
+            scalars.append(folded ?? scalar)
         }
         return String(scalars)
     }
