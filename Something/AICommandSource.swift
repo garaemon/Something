@@ -113,6 +113,14 @@ struct AICommandSource: CandidateSource {
         )
     }
 
+    /// A reader that calls `read` on its first call only and returns that
+    /// result ever after. The launcher lists its candidates again for every
+    /// rescanned source, and each read may alert the user.
+    static func cacheFirstRead(of read: @escaping () -> String?) -> () -> String? {
+        let cache = FirstReadCache(read: read)
+        return { cache.readOnce() }
+    }
+
     /// True when the shortcut of `command` is the dictionary prefix. The
     /// shortcut rows come before the dictionary row, so Return runs the
     /// command instead of the lookup.
@@ -142,5 +150,24 @@ struct AICommandSource: CandidateSource {
         let oneLineText = text.collapsingWhitespace()
         guard oneLineText.count > maximumPreviewLength else { return oneLineText }
         return oneLineText.prefix(maximumPreviewLength) + "…"
+    }
+}
+
+/// The result of the first call of a reader, kept for later calls.
+private final class FirstReadCache {
+    private let read: () -> String?
+    private var cachedResult: String??
+
+    init(read: @escaping () -> String?) {
+        self.read = read
+    }
+
+    func readOnce() -> String? {
+        if let cachedResult {
+            return cachedResult
+        }
+        let result = read()
+        cachedResult = .some(result)
+        return result
     }
 }

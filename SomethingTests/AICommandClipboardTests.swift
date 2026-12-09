@@ -90,6 +90,19 @@ final class AICommandClipboardTests: XCTestCase {
         XCTAssertEqual(readCount, 0)
     }
 
+    func test_should_read_the_clipboard_once_for_repeated_listings() {
+        var readCount = 0
+        let readClipboardText = AICommandSource.cacheFirstRead(of: {
+            readCount += 1
+            return "i has a pen"
+        })
+
+        _ = readClipboardText()
+        _ = readClipboardText()
+
+        XCTAssertEqual(readCount, 1)
+    }
+
     func test_should_only_copy_the_answer_for_the_clipboard() {
         let actions = AICommand.proofreadEnglish.makeResultActions(for: .clipboard("i has a pen"))
 

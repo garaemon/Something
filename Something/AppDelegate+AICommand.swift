@@ -13,7 +13,7 @@ extension AppDelegate {
             commands: settings.aiCommands,
             match: match,
             selectedText: selectedText,
-            readClipboardText: { PasteboardReader.readShareableText(from: .general) },
+            readClipboardText: AICommandSource.cacheFirstRead(of: readClipboardText),
             runCommand: { [weak self] in self?.runAICommand($0, input: $1) }
         )
     }
