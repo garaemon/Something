@@ -218,10 +218,12 @@ class MainResult:
     lines: list[str]
 
 
-class ChangedLinesTest(unittest.TestCase):
-    """Runs diff-cover on a repository whose working tree adds one line to three files.
+class RepositoryTest(unittest.TestCase):
+    """Runs the script on a repository whose working tree adds one line to three files.
 
-    The LCOV covers the line in A.swift only, and .coverage-ignore skips C+Live.swift.
+    A stand-in for xccov covers the line in A.swift only, and .coverage-ignore skips
+    C+Live.swift. The tests run main end to end, and diff-cover whenever a base ref is
+    given.
     """
 
     def setUp(self) -> None:
