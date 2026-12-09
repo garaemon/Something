@@ -1,6 +1,8 @@
 [tools]
 # Measures the coverage of the lines that a pull request changes.
 "pipx:diff-cover" = "12.0.0"
+# Formats the coverage report. macOS ships jq only from macOS 15.
+jq = "1.8.1"
 shellcheck = "0.11.0"
 swiftlint = "0.65.1"
 # Installs diff-cover for the pipx backend.
