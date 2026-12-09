@@ -49,6 +49,36 @@ struct AICommandRunner {
                 replacesBuiltInCopy: true,
                 perform: { copyText($0.trimmingCharacters(in: .whitespacesAndNewlines)) }
             )
+        case .explainChanges:
+            // The panel that owns the action belongs to the view model.
+            return ResultAction(
+                title: action.title,
+                perform: { [weak viewModel] answer in
+                    guard let viewModel else { return }
+                    explainChanges(of: input, answer: answer, in: viewModel)
+                }
+            )
         }
+    }
+
+    /// Replaces the panel of the answer with one that streams why `answer`
+    /// changed the text of `input`, in the native language of the settings.
+    @MainActor
+    private func explainChanges(
+        of input: AICommandInput,
+        answer: String,
+        in viewModel: LauncherViewModel
+    ) {
+        let prompt = AIExplanationPrompt.make(
+            original: input.text,
+            revised: answer,
+            language: languagePair.nativeLanguage
+        )
+        viewModel.showResult(
+            title: AICommandResultAction.explainChanges.title,
+            sourceText: answer.trimmingCharacters(in: .whitespacesAndNewlines),
+            stream: provider.streamCompletion(prompt: prompt),
+            actions: []
+        )
     }
 }

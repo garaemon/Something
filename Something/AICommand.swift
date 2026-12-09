@@ -35,11 +35,14 @@ enum AICommandResultAction: Equatable {
     /// Replaces the captured selection with the answer.
     case paste
     case copy
+    /// Asks the model why the answer changed the input, in a new panel.
+    case explainChanges
 
     var title: String {
         switch self {
         case .paste: ResultAction.pasteTitle
         case .copy: ResultAction.copyTitle
+        case .explainChanges: "Explain Changes"
         }
     }
 }
@@ -103,16 +106,18 @@ struct AICommand: Equatable {
     /// text, so that the result panel highlights what the answer changed.
     let revisesInput: Bool
 
-    /// The footer actions for `input`. Typed text and the clipboard get Copy
-    /// alone, which runs on Return: a selection captured before the launcher
-    /// opened is unrelated to them, and Paste would overwrite it.
+    /// The footer actions for `input`, with Explain Changes last when the
+    /// answer revises the input. Typed text and the clipboard get Copy
+    /// instead of the selection actions, and Copy runs on Return: a selection
+    /// captured before the launcher opened is unrelated to them, and Paste
+    /// would overwrite it.
     func makeResultActions(for input: AICommandInput) -> [AICommandResultAction] {
-        switch input {
-        case .selection:
-            return selectionActions
-        case .typed, .clipboard:
-            return [.copy]
-        }
+        let inputActions: [AICommandResultAction] =
+            switch input {
+            case .selection: selectionActions
+            case .typed, .clipboard: [.copy]
+            }
+        return revisesInput ? inputActions + [.explainChanges] : inputActions
     }
 
     /// The command with `newKeyword` as the first query word that runs it.

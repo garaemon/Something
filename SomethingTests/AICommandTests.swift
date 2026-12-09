@@ -39,16 +39,16 @@ final class AICommandTests: XCTestCase {
         XCTAssertTrue(prompt.contains("i has a pen"))
     }
 
-    func test_should_only_copy_proofread_typed_text() {
+    func test_should_copy_instead_of_paste_for_proofread_typed_text() {
         let actions = proofread.makeResultActions(for: .typed("i has a pen"))
 
-        XCTAssertEqual(actions, [.copy])
+        XCTAssertEqual(actions, [.copy, .explainChanges])
     }
 
-    func test_should_paste_by_default_then_copy_for_a_proofread_selection() {
+    func test_should_paste_by_default_then_copy_and_explain_for_a_proofread_selection() {
         let actions = proofread.makeResultActions(for: .selection("i has a pen"))
 
-        XCTAssertEqual(actions, [.paste, .copy])
+        XCTAssertEqual(actions, [.paste, .copy, .explainChanges])
     }
 
     func test_should_keep_the_whitespace_around_the_selection() {
