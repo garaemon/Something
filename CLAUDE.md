@@ -60,6 +60,10 @@ The changed lines of the files that match a glob in `.coverage-ignore` do not co
 List only code that the unit tests must not run, such as `+Live.swift` files and the `AppDelegate` extensions that drive the real system.
 
 `scripts/coverage-report.sh` builds the report. It formats the totals and the table of files from `xcrun xccov` with jq, converts the line coverage to LCOV, and passes the LCOV to diff-cover, which mise installs.
+Run its tests, which need no result bundle:
+```bash
+mise run test-coverage-report
+```
 
 CI posts the same report, with the changed lines measured against the base branch, as a sticky comment on each pull request from this repository, and updates the comment on every push.
 CI fails a pull request whose changed lines fall below the `COVERAGE_MIN_PERCENT` that `.github/workflows/xcode-build.yml` sets, after it posts the report.
