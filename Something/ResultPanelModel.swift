@@ -56,6 +56,7 @@ final class ResultPanelModel: ObservableObject {
     let changeBaseText: String?
     let actions: [ResultAction]
     private var streamTask: Task<Void, Never>?
+    private var changesTask: Task<Void, Never>?
 
     /// Whether the footer shows its own Copy button, which copies the text
     /// as it is. False when an action already copies.
@@ -77,6 +78,7 @@ final class ResultPanelModel: ObservableObject {
 
     deinit {
         streamTask?.cancel()
+        changesTask?.cancel()
     }
 
     /// Shows `loading` at once, then the accumulated text of `stream` as
@@ -84,6 +86,7 @@ final class ResultPanelModel: ObservableObject {
     /// Replaces a stream that is still running.
     func start(stream: AsyncThrowingStream<String, Error>) {
         streamTask?.cancel()
+        changesTask?.cancel()
         state = .loading
         changes = nil
         streamTask = Task { [weak self] in
@@ -94,6 +97,7 @@ final class ResultPanelModel: ObservableObject {
     /// Stops the stream and returns to `idle`. Late chunks are dropped.
     func cancel() {
         streamTask?.cancel()
+        changesTask?.cancel()
         state = .idle
     }
 
@@ -116,9 +120,11 @@ final class ResultPanelModel: ObservableObject {
         return true
     }
 
-    /// Returns after the stream task ends, including after a cancel. For tests.
+    /// Returns after the stream task and the comparison of the finished
+    /// text end, including after a cancel. For tests.
     func waitUntilDone() async {
         await streamTask?.value
+        await changesTask?.value
     }
 
     // The task reaches the panel only through the weak `show` closure, so that
@@ -146,9 +152,16 @@ final class ResultPanelModel: ObservableObject {
     private func show(_ newState: ResultPanelState) {
         state = newState
         guard case .finished(let answer) = newState, let changeBaseText else { return }
-        changes = WordDiff.makeChanges(
-            from: changeBaseText.trimmingCharacters(in: .whitespacesAndNewlines),
-            to: answer.trimmingCharacters(in: .whitespacesAndNewlines)
-        )
+        let original = changeBaseText.trimmingCharacters(in: .whitespacesAndNewlines)
+        let revised = answer.trimmingCharacters(in: .whitespacesAndNewlines)
+        // The comparison of two long texts fills a table of millions of cells,
+        // so it runs off the main thread, and the plain text shows meanwhile.
+        changesTask = Task { [weak self] in
+            let changes = await Task.detached(priority: .userInitiated) {
+                WordDiff.makeChanges(from: original, to: revised)
+            }.value
+            guard !Task.isCancelled else { return }
+            self?.changes = changes
+        }
     }
 }
