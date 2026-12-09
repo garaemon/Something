@@ -69,7 +69,7 @@ final class AICommandClipboardTests: XCTestCase {
     }
 
     func test_should_not_list_the_clipboard_for_a_title_match() {
-        XCTAssertTrue(makeSource(match: .title).makeCandidates(matching: "proof").isEmpty)
+        XCTAssertTrue(makeSource(match: .title).makeCandidates(matching: "proofread").isEmpty)
     }
 
     func test_should_not_read_the_clipboard_for_other_queries() {

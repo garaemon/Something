@@ -3,7 +3,8 @@ import Foundation
 /// How a query reaches an AI command.
 enum AICommandMatch: String, CaseIterable {
     /// The first query word is the keyword: the text after it, or the
-    /// selection for the keyword alone.
+    /// selection for the keyword alone, or the clipboard for the keyword alone
+    /// without a selection.
     case shortcut
     /// The query matches the title, and the command works on the selection.
     case title
