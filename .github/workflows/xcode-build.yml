@@ -43,18 +43,6 @@ jobs:
     - name: Test closure-label-lint
       run: mise run test-lint-tools
 
-    # The lint job builds the tests and the build job builds only the tool, so each job keeps
-    # its own cache. One key would save whichever job finished first.
-    - name: Cache the coverage-report build
-      uses: actions/cache@v4
-      with:
-        path: Tools/CoverageReport/.build
-        key: coverage-report-test-${{ runner.os }}-${{ steps.swift-version.outputs.hash }}-${{ hashFiles('Tools/CoverageReport/Package.swift', 'Tools/CoverageReport/Sources/**', 'Tools/CoverageReport/Tests/**') }}
-        restore-keys: coverage-report-test-${{ runner.os }}-${{ steps.swift-version.outputs.hash }}-
-
-    - name: Test coverage-report
-      run: mise run test-coverage-report
-
     - name: Lint with swift-format, SwiftLint, ShellCheck, and closure-label-lint
       run: mise run lint
 
@@ -84,18 +72,6 @@ jobs:
     - name: Install tools with mise
       uses: jdx/mise-action@v2
 
-    # The cache key holds the compiler version, because this job selects its own Xcode.
-    - name: Hash the Swift version
-      id: swift-version
-      run: echo "hash=$(swift --version 2>&1 | shasum | cut -c1-12)" >> "$GITHUB_OUTPUT"
-
-    - name: Cache the coverage-report build
-      uses: actions/cache@v4
-      with:
-        path: Tools/CoverageReport/.build
-        key: coverage-report-run-${{ runner.os }}-${{ steps.swift-version.outputs.hash }}-${{ hashFiles('Tools/CoverageReport/Package.swift', 'Tools/CoverageReport/Sources/**') }}
-        restore-keys: coverage-report-run-${{ runner.os }}-${{ steps.swift-version.outputs.hash }}-
-
     - name: Build Xcode Project
       run: mise run build
 
@@ -109,7 +85,7 @@ jobs:
       env:
         COVERAGE_BASE_REF: ${{ github.event_name == 'pull_request' && format('origin/{0}', github.base_ref) || '' }}
       run: |
-        # coverage-report exits with this status below the minimum.
+        # coverage-report.sh exits with this status below the minimum.
         below_minimum_status=3
         coverage_status=0
         mise run coverage > coverage.md || coverage_status=$?
