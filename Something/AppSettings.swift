@@ -39,6 +39,8 @@ final class AppSettings: ObservableObject {
         static let llmModelName = "llmModelName"
         static let aiCommandKeywords = "aiCommandKeywords"
         static let aiCommandPrompts = "aiCommandPrompts"
+        static let translationNativeLanguage = "translationNativeLanguage"
+        static let translationForeignLanguage = "translationForeignLanguage"
     }
 
     /// Global hot keys and the commands they run.
@@ -109,6 +111,10 @@ final class AppSettings: ObservableObject {
     @Published var aiCommandPrompts: [AICommandID: String] {
         didSet { saveAICommandTexts(aiCommandPrompts, forKey: StorageKey.aiCommandPrompts) }
     }
+    /// The languages that Translate translates between.
+    @Published var translationLanguagePair: TranslationLanguagePair {
+        didSet { saveTranslationLanguagePair() }
+    }
     /// True while the settings window waits for a new hot key. Every binding
     /// must be paused meanwhile, or Carbon takes the press before the window sees it.
     @Published var recordingBindingID: UUID?
@@ -154,6 +160,7 @@ final class AppSettings: ObservableObject {
             from: userDefaults,
             forKey: StorageKey.aiCommandPrompts
         )
+        translationLanguagePair = Self.loadTranslationLanguagePair(from: userDefaults)
     }
 
     private static func loadHotKeyBindings(from userDefaults: UserDefaults) -> [HotKeyBinding] {
@@ -289,5 +296,39 @@ final class AppSettings: ObservableObject {
         llmModelName = Self.defaultLLMModelName
         aiCommandKeywords = [:]
         aiCommandPrompts = [:]
+        translationLanguagePair = .japaneseEnglish
+    }
+}
+
+// The translation pair helpers live in an extension, which keeps the class
+// body under SwiftLint's type_body_length limit.
+extension AppSettings {
+    // A pair that is missing, names an unknown language, or names one language
+    // twice falls back to the default pair.
+    private static func loadTranslationLanguagePair(
+        from userDefaults: UserDefaults
+    ) -> TranslationLanguagePair {
+        let loadLanguage = { (key: String) in
+            userDefaults.string(forKey: key).flatMap(TranslationLanguage.init(rawValue:))
+        }
+        guard let nativeLanguage = loadLanguage(StorageKey.translationNativeLanguage),
+            let foreignLanguage = loadLanguage(StorageKey.translationForeignLanguage),
+            let pair = TranslationLanguagePair(
+                nativeLanguage: nativeLanguage,
+                foreignLanguage: foreignLanguage
+            )
+        else { return .japaneseEnglish }
+        return pair
+    }
+
+    private func saveTranslationLanguagePair() {
+        userDefaults.set(
+            translationLanguagePair.nativeLanguage.rawValue,
+            forKey: StorageKey.translationNativeLanguage
+        )
+        userDefaults.set(
+            translationLanguagePair.foreignLanguage.rawValue,
+            forKey: StorageKey.translationForeignLanguage
+        )
     }
 }
