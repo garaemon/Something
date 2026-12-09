@@ -1,6 +1,15 @@
 [tools]
+# Measures the coverage of the lines that a pull request changes.
+"pipx:diff-cover" = "12.0.0"
+# Runs scripts/coverage_report.py.
+python = "3.12"
+# Type-checks scripts/. The nodejs extra brings the Node.js that pyright runs on.
+"pipx:pyright" = { version = "1.1.414", extras = "nodejs" }
+ruff = "0.17.6"
 shellcheck = "0.11.0"
 swiftlint = "0.65.1"
+# Installs the pipx tools, diff-cover and pyright.
+uv = "0.13.13"
 xcodegen = "2.46.0"
 
 [env]
@@ -40,20 +49,23 @@ description = "Print the code coverage of the last test run as Markdown"
 # Set COVERAGE_BASE_REF, such as origin/main, to add the coverage of the lines
 # changed since that ref. Set COVERAGE_MIN_PERCENT too to exit with status 3
 # when those lines fall below it.
-run = "swift run --quiet --package-path Tools/CoverageReport coverage-report $DERIVED_DATA_PATH/Test.xcresult \"${COVERAGE_BASE_REF:-}\" \"${COVERAGE_MIN_PERCENT:-}\""
+run = "python3 scripts/coverage_report.py $DERIVED_DATA_PATH/Test.xcresult \"${COVERAGE_BASE_REF:-}\" \"${COVERAGE_MIN_PERCENT:-}\""
 
 [tasks.format]
 description = "Format the app sources with swift-format"
 run = "xcrun swift-format format --in-place --recursive Something"
 
 [tasks.lint]
-description = "Lint the app sources with swift-format, SwiftLint, and closure-label-lint, and the shell scripts with ShellCheck"
+description = "Lint the app sources with swift-format, SwiftLint, and closure-label-lint, the shell scripts with ShellCheck, and the Python scripts with Ruff and Pyright"
 # The Git hooks have no file extension, so .githooks is listed by path. Untracked
 # scripts are included so that a new script fails before its first commit.
 run = [
   "xcrun swift-format lint --strict --recursive Something",
   "swiftlint lint --strict",
   "git ls-files -z --cached --others --exclude-standard -- '*.sh' '*.bash' '.githooks/*' | xargs -0 shellcheck",
+  "ruff check scripts",
+  "ruff format --check scripts",
+  "pyright --project scripts/pyrightconfig.json scripts",
   "swift run --quiet --package-path Tools/ClosureLabelLint closure-label-lint Something",
 ]
 
@@ -62,8 +74,8 @@ description = "Run the unit tests of closure-label-lint"
 run = "swift test --package-path Tools/ClosureLabelLint"
 
 [tasks.test-coverage-report]
-description = "Run the unit tests of coverage-report"
-run = "swift test --package-path Tools/CoverageReport"
+description = "Run the tests of scripts/coverage_report.py"
+run = "python3 -m unittest discover --start-directory scripts --pattern 'test_*.py'"
 
 [tasks.install-hooks]
 description = "Use the Git hooks in .githooks: lint on every commit, and link Local.xcconfig into each new worktree"
