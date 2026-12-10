@@ -15,6 +15,8 @@ extension AppDelegate {
             return CalculatorSource(copyText: PasteboardWriter.copyText)
         case .unitConversion:
             return UnitConversionSource(copyText: PasteboardWriter.copyText)
+        case .currencyConversion:
+            return Self.makeCurrencyConversionSource(exchangeRateLoader?.rates)
         case .quicklink:
             return QuicklinkSource.makeDefault(store: quicklinkStore)
         case .dictionary:

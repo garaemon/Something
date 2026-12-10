@@ -5,6 +5,7 @@ enum LauncherSourceSlot: CaseIterable {
     // window or an application, and Return copies it.
     case calculator
     case unitConversion
+    case currencyConversion
     // A quicklink the user named comes before partial matches, so that `gh` opens it.
     case quicklink
     // A shortcut is often one letter, which most names contain, so its rows
