@@ -23,7 +23,7 @@ struct ConversionQuery: Equatable {
                 let sourceText = words[..<separatorIndex].joined(separator: " ")
                 let unitStart = findUnitStart(in: sourceText)
                 return ConversionQuery(
-                    amountText: String(sourceText[..<unitStart]),
+                    amountText: sourceText[..<unitStart].trimmingCharacters(in: .whitespaces),
                     sourceUnitName: String(sourceText[unitStart...]),
                     targetUnitName: words[(separatorIndex + 1)...].joined(separator: " ")
                 )

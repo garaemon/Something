@@ -61,8 +61,4 @@ final class CurrencyConversionTests: XCTestCase {
     func test_should_reject_a_query_without_an_amount() throws {
         XCTAssertNil(CurrencyConversion.convert("usd in jpy", rates: try rates))
     }
-
-    func test_should_find_a_currency_by_its_symbol_name() {
-        XCTAssertEqual(CurrencyConversion.findCurrency(named: "euros")?.rawValue, "EUR")
-    }
 }

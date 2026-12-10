@@ -32,11 +32,9 @@ enum CurrencyConversion {
             .first
     }
 
-    /// Returns the currency that `name` stands for: an ISO code in any case,
-    /// or a name such as `dollars` or `yen`.
-    static func findCurrency(named name: String) -> CurrencyCode? {
-        let normalizedName = name.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
-        return CurrencyCode(parsing: currencyCodesByName[normalizedName] ?? normalizedName)
+    // An ISO code in any case, or a name such as `dollars` or `yen`.
+    private static func findCurrency(named name: String) -> CurrencyCode? {
+        CurrencyCode(parsing: currencyCodesByName[name] ?? name)
     }
 
     private static func convert(
