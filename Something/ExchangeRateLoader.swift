@@ -60,7 +60,7 @@ final class ExchangeRateLoader {
     private let now: () -> Date
     private var nextRefreshDate = Date.distantPast
     private var isRefreshing = false
-    private static let logger = Logger(subsystem: "com.garaemon.Something", category: "currency")
+    private static let logger = Logger(subsystem: AppLog.subsystem, category: "currency")
 
     init(
         cacheFile: ExchangeRateCacheFile,
