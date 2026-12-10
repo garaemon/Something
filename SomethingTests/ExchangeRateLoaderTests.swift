@@ -147,6 +147,28 @@ final class ExchangeRateLoaderTests: XCTestCase {
         await firstTask?.value
     }
 
+    func test_should_ignore_a_cache_file_that_fails_to_parse() throws {
+        try cacheFile.save(Data("not json".utf8))
+        let loader = makeLoader(fetchRates: { throw URLError(.notConnectedToInternet) })
+
+        loader.loadCachedRates()
+
+        XCTAssertNil(loader.rates)
+    }
+
+    func test_should_download_at_once_over_a_fresh_cache_file_that_fails_to_parse() async throws {
+        try cacheFile.save(Data("not json".utf8))
+        currentDate = Date()
+        let data = responseData
+        let loader = makeLoader(fetchRates: { data })
+        loader.loadCachedRates()
+
+        let task = loader.refresh()
+
+        XCTAssertNotNil(task)
+        await task?.value
+    }
+
     func test_should_load_nothing_from_a_missing_cache_file() {
         XCTAssertNil(cacheFile.load())
     }

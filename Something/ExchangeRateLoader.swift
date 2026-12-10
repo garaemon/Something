@@ -107,7 +107,7 @@ final class ExchangeRateLoader {
             saveToCache(data)
             onRatesLoaded(downloadedRates)
         } catch {
-            Self.logger.error("Downloading the exchange rates failed: \(error, privacy: .public)")
+            Self.logger.error("Updating the exchange rates failed: \(error, privacy: .public)")
             nextRefreshDate = now() + Self.retryInterval
         }
     }
