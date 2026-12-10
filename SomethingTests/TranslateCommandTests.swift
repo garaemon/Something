@@ -45,6 +45,7 @@ final class TranslateCommandTests: XCTestCase {
             commands: AICommand.builtInCommands,
             match: .shortcut,
             selectedText: nil,
+            readClipboardText: { nil },
             runCommand: { _, _ in }
         )
 
@@ -59,6 +60,7 @@ final class TranslateCommandTests: XCTestCase {
             commands: AICommand.builtInCommands,
             match: .title,
             selectedText: "おはよう",
+            readClipboardText: { nil },
             runCommand: { _, _ in }
         )
 

@@ -281,6 +281,25 @@ final class AppDelegateTests: XCTestCase {
         XCTAssertEqual(appDelegate.launcherViewModel?.query, "tr ")
     }
 
+    func test_should_list_the_clipboard_when_ai_command_hot_key_finds_no_selection() throws {
+        let suiteName = "AppDelegateTests.\(UUID().uuidString)"
+        let userDefaults = try XCTUnwrap(UserDefaults(suiteName: suiteName))
+        let appDelegate = makeAppDelegate()
+        appDelegate.settings = AppSettings(userDefaults: userDefaults)
+        appDelegate.readClipboardText = { "good morning" }
+        addTeardownBlock { @MainActor in
+            appDelegate.window?.close()
+            userDefaults.removePersistentDomain(forName: suiteName)
+        }
+
+        appDelegate.run(.runAICommand(.translate))
+
+        XCTAssertEqual(
+            appDelegate.launcherViewModel?.candidates.first?.name,
+            "Translate (Clipboard): good morning"
+        )
+    }
+
     func test_should_keep_open_launcher_query_when_ai_command_hot_key_is_pressed() throws {
         let appDelegate = makeAppDelegate()
         addTeardownBlock { @MainActor in appDelegate.window?.close() }

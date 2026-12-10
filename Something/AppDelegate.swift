@@ -64,6 +64,10 @@ class AppDelegate: NSObject, NSApplicationDelegate {
     // default lists none, so that a test that opens the settings never reaches a
     // server; applicationDidFinishLaunching installs the real request.
     var fetchLLMModelNames: LLMModelFetcher = { _ in [] }
+    // Reads the clipboard for the AI commands. The default reads nothing, so
+    // that a test never shows the developer's clipboard;
+    // applicationDidFinishLaunching installs the real reader.
+    var readClipboardText: () -> String? = { nil }
     // The pick of the Random placement setting. Tests replace it to get a fixed one.
     var pickRandomMascotPlacement: ([MascotPlacement]) -> MascotPlacement = {
         $0.randomElement() ?? .top
@@ -101,6 +105,7 @@ class AppDelegate: NSObject, NSApplicationDelegate {
             selectionCapturer.captureSelection(fallback: .copyKey)
         }
         fetchLLMModelNames = { try await LLMModelLister(baseURL: $0).fetchModelNames() }
+        readClipboardText = { PasteboardReader.readShareableText(from: .general) }
         refreshApplicationsInBackground()
         repositoryLoader.refresh()
         fileLoader.refresh()

@@ -13,13 +13,15 @@ extension AppDelegate {
             commands: settings.aiCommands,
             match: match,
             selectedText: selectedText,
+            readClipboardText: AICommandSource.cacheFirstRead(of: readClipboardText),
             runCommand: { [weak self] in self?.runAICommand($0, input: $1) }
         )
     }
 
     /// Opens the launcher and runs the command of `commandID` on the
     /// selection of the application in front. Without a selection, types the
-    /// keyword of the command, so that the user can type the text instead.
+    /// keyword of the command, so that the user can type the text instead or
+    /// pick the row of the clipboard.
     /// An open launcher only comes to the front, because its selection is
     /// stale and its query belongs to the user.
     func runAICommandFromHotKey(_ commandID: AICommandID) {

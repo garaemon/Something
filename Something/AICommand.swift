@@ -7,19 +7,22 @@ enum AICommandInput: Hashable {
     case selection(String)
     /// The text typed after the command keyword in the launcher.
     case typed(String)
+    /// The text on the clipboard, for the keyword alone without a selection.
+    case clipboard(String)
 
     var text: String {
         switch self {
-        case .selection(let text), .typed(let text):
+        case .selection(let text), .typed(let text), .clipboard(let text):
             return text
         }
     }
 
-    /// The selection, trimmed, for the result panel to show above the
-    /// answer. Nil for typed text, which the query field already shows.
+    /// The selection or the clipboard, trimmed, for the result panel to show
+    /// above the answer. Nil for typed text, which the query field already
+    /// shows.
     var panelSourceText: String? {
         switch self {
-        case .selection(let text):
+        case .selection(let text), .clipboard(let text):
             return text.trimmingCharacters(in: .whitespacesAndNewlines)
         case .typed:
             return nil
@@ -97,14 +100,14 @@ struct AICommand: Equatable {
     /// which Return runs once the answer is complete.
     let selectionActions: [AICommandResultAction]
 
-    /// The footer actions for `input`. Typed text gets Copy alone, which
-    /// runs on Return: a selection captured before the launcher opened is
-    /// unrelated to the typed text, and Paste would overwrite it.
+    /// The footer actions for `input`. Typed text and the clipboard get Copy
+    /// alone, which runs on Return: a selection captured before the launcher
+    /// opened is unrelated to them, and Paste would overwrite it.
     func makeResultActions(for input: AICommandInput) -> [AICommandResultAction] {
         switch input {
         case .selection:
             return selectionActions
-        case .typed:
+        case .typed, .clipboard:
             return [.copy]
         }
     }
