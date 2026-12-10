@@ -35,11 +35,15 @@ enum AICommandResultAction: Equatable {
     /// Replaces the captured selection with the answer.
     case paste
     case copy
+    /// Explains in a new panel why the answer changed the input. The model
+    /// answers unless the answer equals the input.
+    case explainChanges
 
     var title: String {
         switch self {
         case .paste: ResultAction.pasteTitle
         case .copy: ResultAction.copyTitle
+        case .explainChanges: "Explain Changes"
         }
     }
 }
@@ -99,17 +103,22 @@ struct AICommand: Equatable {
     /// The footer actions for a selection. The first one is the default one,
     /// which Return runs once the answer is complete.
     let selectionActions: [AICommandResultAction]
+    /// Whether the answer is a revision of the input, such as a proofread
+    /// text, so that the result panel highlights what the answer changed.
+    let revisesInput: Bool
 
-    /// The footer actions for `input`. Typed text and the clipboard get Copy
-    /// alone, which runs on Return: a selection captured before the launcher
-    /// opened is unrelated to them, and Paste would overwrite it.
+    /// The footer actions for `input`, with Explain Changes last when the
+    /// answer revises the input. Typed text and the clipboard get Copy
+    /// instead of the selection actions, and Copy runs on Return: a selection
+    /// captured before the launcher opened is unrelated to them, and Paste
+    /// would overwrite it.
     func makeResultActions(for input: AICommandInput) -> [AICommandResultAction] {
-        switch input {
-        case .selection:
-            return selectionActions
-        case .typed, .clipboard:
-            return [.copy]
-        }
+        let inputActions: [AICommandResultAction] =
+            switch input {
+            case .selection: selectionActions
+            case .typed, .clipboard: [.copy]
+            }
+        return revisesInput ? inputActions + [.explainChanges] : inputActions
     }
 
     /// The command with `newKeyword` as the first query word that runs it.
@@ -120,7 +129,8 @@ struct AICommand: Equatable {
             title: title,
             symbolName: symbolName,
             promptTemplate: promptTemplate,
-            selectionActions: selectionActions
+            selectionActions: selectionActions,
+            revisesInput: revisesInput
         )
     }
 
@@ -132,7 +142,8 @@ struct AICommand: Equatable {
             title: title,
             symbolName: symbolName,
             promptTemplate: newTemplate,
-            selectionActions: selectionActions
+            selectionActions: selectionActions,
+            revisesInput: revisesInput
         )
     }
 
@@ -172,7 +183,8 @@ struct AICommand: Equatable {
                 </text>
                 """
         ),
-        selectionActions: [.paste, .copy]
+        selectionActions: [.paste, .copy],
+        revisesInput: true
     )
 
     static let translate = AICommand(
@@ -195,7 +207,8 @@ struct AICommand: Equatable {
                 """
         ),
         // Copy comes first, because a translation is mostly for reading.
-        selectionActions: [.copy, .paste]
+        selectionActions: [.copy, .paste],
+        revisesInput: false
     )
 
     static let builtInCommands = [proofreadEnglish, translate]

@@ -195,3 +195,109 @@ final class ResultPanelModelTests: XCTestCase {
         XCTAssertFalse(panel.showsBuiltInCopy)
     }
 }
+
+@MainActor
+final class ResultPanelFinishedActionTests: XCTestCase {
+    private func makeStreamingModel(action: ResultAction) async -> ResultPanelModel {
+        let model = ResultPanelModel(title: "Proofread", actions: [action])
+        let controlled = AsyncThrowingStream<String, Error>.makeStream()
+        model.start(stream: controlled.stream)
+        let didStream = expectation(description: "streaming state")
+        let subscription = model.$state.sink { state in
+            if state == .streaming("I have") { didStream.fulfill() }
+        }
+        controlled.continuation.yield("I have")
+        await fulfillment(of: [didStream], timeout: 5)
+        subscription.cancel()
+        return model
+    }
+
+    func test_should_not_run_an_action_that_needs_the_finished_text_while_streaming() async {
+        var performedTexts: [String] = []
+        let action = ResultAction(title: "Explain", requiresFinishedText: true, perform: { performedTexts.append($0) })
+        let model = await makeStreamingModel(action: action)
+
+        model.perform(action)
+
+        XCTAssertEqual(performedTexts, [])
+    }
+
+    func test_should_disable_an_action_that_needs_the_finished_text_while_streaming() async {
+        let action = ResultAction(title: "Explain", requiresFinishedText: true, perform: { _ in })
+        let model = await makeStreamingModel(action: action)
+
+        XCTAssertFalse(model.canPerform(action))
+    }
+
+    func test_should_enable_an_ordinary_action_while_streaming() async {
+        let action = ResultAction(title: "Copy", perform: { _ in })
+        let model = await makeStreamingModel(action: action)
+
+        XCTAssertTrue(model.canPerform(action))
+    }
+}
+
+@MainActor
+final class ResultPanelChangeTests: XCTestCase {
+    private func makeFinishedModel(changeBaseText: String?, answer: String) async -> ResultPanelModel {
+        let model = ResultPanelModel(title: "Proofread", changeBaseText: changeBaseText, actions: [])
+        let controlled = AsyncThrowingStream<String, Error>.makeStream()
+        model.start(stream: controlled.stream)
+        controlled.continuation.yield(answer)
+        controlled.continuation.finish()
+        await model.waitUntilDone()
+        return model
+    }
+
+    func test_should_list_the_changes_against_the_base_text_when_finished() async {
+        let model = await makeFinishedModel(changeBaseText: " i has\n", answer: "i have\n")
+
+        XCTAssertEqual(model.changes, [.unchanged("i "), .removed("has"), .inserted("have")])
+    }
+
+    func test_should_drop_the_changes_when_a_new_stream_starts() async {
+        let model = await makeFinishedModel(changeBaseText: "i has", answer: "i have")
+
+        model.start(stream: AsyncThrowingStream<String, Error>.makeStream().stream)
+
+        XCTAssertNil(model.changes)
+    }
+
+    func test_should_drop_the_changes_on_cancel() async {
+        let model = await makeFinishedModel(changeBaseText: "i has", answer: "i have")
+
+        model.cancel()
+        await model.waitUntilDone()
+
+        XCTAssertNil(model.changes)
+    }
+
+    func test_should_list_no_changes_for_an_unchanged_answer() async {
+        let model = await makeFinishedModel(changeBaseText: "I have a pen.", answer: "I have a pen.\n")
+
+        XCTAssertNil(model.changes)
+    }
+
+    func test_should_list_no_changes_without_a_base_text() async {
+        let model = await makeFinishedModel(changeBaseText: nil, answer: "i have")
+
+        XCTAssertNil(model.changes)
+    }
+
+    func test_should_list_no_changes_while_streaming() async {
+        let model = ResultPanelModel(title: "Proofread", changeBaseText: "i has", actions: [])
+        let controlled = AsyncThrowingStream<String, Error>.makeStream()
+        model.start(stream: controlled.stream)
+        let didStream = expectation(description: "streaming state")
+        let subscription = model.$state.sink { state in
+            if state == .streaming("i have") { didStream.fulfill() }
+        }
+
+        controlled.continuation.yield("i have")
+        await fulfillment(of: [didStream], timeout: 5)
+
+        XCTAssertNil(model.changes)
+        subscription.cancel()
+        controlled.continuation.finish()
+    }
+}

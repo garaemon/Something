@@ -39,16 +39,16 @@ final class AICommandTests: XCTestCase {
         XCTAssertTrue(prompt.contains("i has a pen"))
     }
 
-    func test_should_only_copy_proofread_typed_text() {
+    func test_should_copy_instead_of_paste_for_proofread_typed_text() {
         let actions = proofread.makeResultActions(for: .typed("i has a pen"))
 
-        XCTAssertEqual(actions, [.copy])
+        XCTAssertEqual(actions, [.copy, .explainChanges])
     }
 
-    func test_should_paste_by_default_then_copy_for_a_proofread_selection() {
+    func test_should_paste_by_default_then_copy_and_explain_for_a_proofread_selection() {
         let actions = proofread.makeResultActions(for: .selection("i has a pen"))
 
-        XCTAssertEqual(actions, [.paste, .copy])
+        XCTAssertEqual(actions, [.paste, .copy, .explainChanges])
     }
 
     func test_should_keep_the_whitespace_around_the_selection() {
@@ -174,7 +174,8 @@ final class AICommandSourceTests: XCTestCase {
             title: "Fix",
             symbolName: "wand.and.stars",
             promptTemplate: AIPromptTemplate(template: "{text}"),
-            selectionActions: [.paste]
+            selectionActions: [.paste],
+            revisesInput: false
         )
         let source = AICommandSource(
             commands: [command],
@@ -371,5 +372,31 @@ final class AICommandMatchTests: XCTestCase {
 
     func test_should_not_report_a_shortcut_other_than_the_dictionary_prefix() {
         XCTAssertFalse(AICommandSource.overridesDictionaryLookup(AICommand.translate))
+    }
+}
+
+@MainActor
+final class AICommandChangeHighlightTests: XCTestCase {
+    private func runCommand(_ command: AICommand, input: AICommandInput) -> LauncherViewModel {
+        let viewModel = LauncherViewModel(sources: [])
+        AICommandRunner(provider: FakeLLMProvider(chunks: []), copyText: { _ in }, languagePair: .japaneseEnglish)
+            .run(command, input: input, in: viewModel)
+        return viewModel
+    }
+
+    func test_should_compare_the_proofread_answer_with_the_typed_text() {
+        let viewModel = runCommand(.proofreadEnglish, input: .typed("i has a pen"))
+
+        XCTAssertEqual(viewModel.resultPanel?.changeBaseText, "i has a pen")
+    }
+
+    func test_should_not_compare_a_translation_with_its_source() {
+        let viewModel = runCommand(.translate, input: .selection("おはよう"))
+
+        XCTAssertNil(viewModel.resultPanel?.changeBaseText)
+    }
+
+    func test_should_keep_revising_the_input_when_the_keyword_is_renamed() {
+        XCTAssertTrue(AICommand.proofreadEnglish.replacingKeyword(with: "fix").revisesInput)
     }
 }

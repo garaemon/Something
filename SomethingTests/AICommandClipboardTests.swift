@@ -151,10 +151,10 @@ final class AICommandClipboardTests: XCTestCase {
         XCTAssertEqual(name, "Proofread English (Clipboard): " + expectedPreview)
     }
 
-    func test_should_only_copy_the_answer_for_the_clipboard() {
+    func test_should_copy_instead_of_paste_for_the_clipboard() {
         let actions = AICommand.proofreadEnglish.makeResultActions(for: .clipboard("i has a pen"))
 
-        XCTAssertEqual(actions, [.copy])
+        XCTAssertEqual(actions, [.copy, .explainChanges])
     }
 
     func test_should_show_the_trimmed_clipboard_above_the_answer() {

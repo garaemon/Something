@@ -236,8 +236,9 @@ private struct KindBadge: View {
     }
 }
 
-/// The result panel: the quoted source text, if any, above a scrolling, selectable
-/// answer, with a footer of actions.
+/// The result panel: the quoted source text, if any, above a scrolling answer,
+/// with a footer of actions. The answer is selectable, except when it shows
+/// the highlighted changes.
 private struct ResultPanelView: View {
     @ObservedObject var panel: ResultPanelModel
     let copyText: (String) -> Void
@@ -265,8 +266,17 @@ private struct ResultPanelView: View {
             EmptyView()
         case .loading:
             ProgressView().controlSize(.small)
-        case .streaming(let text), .finished(let text):
+        case .streaming(let text):
             Text(text).textSelection(.enabled)
+        case .finished(let text):
+            if let changes = panel.changes {
+                // A selection would copy the struck-through words too, so the
+                // highlighted text is not selectable; the Copy button copies
+                // the answer alone.
+                Text(ChangeHighlighter.makeHighlightedText(changes))
+            } else {
+                Text(text).textSelection(.enabled)
+            }
         case .failed(let message):
             Label(message, systemImage: "exclamationmark.triangle")
                 .foregroundStyle(Color.red)
@@ -282,7 +292,7 @@ private struct ResultPanelView: View {
             Spacer()
             ForEach(panel.actions) { action in
                 Button(action.title) { panel.perform(action) }
-                    .disabled(panel.state.text == nil)
+                    .disabled(!panel.canPerform(action))
             }
             if panel.showsBuiltInCopy {
                 Button(ResultAction.copyTitle) { copyText(panel.state.text ?? "") }

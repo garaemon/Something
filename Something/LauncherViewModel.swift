@@ -156,15 +156,23 @@ final class LauncherViewModel: ObservableObject {
     /// Replaces the candidate list with a panel that shows the text of
     /// `stream` as it arrives, with `actions` in its footer. Shows progress
     /// at once and a failure in the panel. Replaces a panel that is open.
+    /// With `changeBaseText`, the panel highlights what the finished text
+    /// changed in it.
     func showResult(
         title: String,
         sourceText: String? = nil,
+        changeBaseText: String? = nil,
         stream: AsyncThrowingStream<String, Error>,
         actions: [ResultAction]
     ) {
         resultPanel?.cancel()
         hideActions()
-        let panel = ResultPanelModel(title: title, sourceText: sourceText, actions: actions)
+        let panel = ResultPanelModel(
+            title: title,
+            sourceText: sourceText,
+            changeBaseText: changeBaseText,
+            actions: actions
+        )
         panel.start(stream: stream)
         resultPanel = panel
     }
