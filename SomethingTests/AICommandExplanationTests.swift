@@ -18,6 +18,16 @@ final class AIExplanationPromptTests: XCTestCase {
     func test_should_ask_for_the_explanation_in_the_language() {
         XCTAssertTrue(makePrompt().contains("in Japanese"))
     }
+
+    // The result panel shows plain text, so Markdown emphasis and LaTeX
+    // arrows such as `$\rightarrow$` would show as raw marks.
+    func test_should_ask_for_plain_text_bullets_with_an_arrow() {
+        XCTAssertTrue(makePrompt().contains("- \"<original wording>\" → \"<revised wording>\": <reason>"))
+    }
+
+    func test_should_forbid_markdown_and_latex() {
+        XCTAssertTrue(makePrompt().contains("Do not use Markdown or LaTeX"))
+    }
 }
 
 @MainActor
