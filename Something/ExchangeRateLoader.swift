@@ -17,12 +17,8 @@ struct ExchangeRateCacheFile {
 
     /// Returns the file at `~/Library/Application Support/Something/exchange-rates.json`.
     static func makeDefault() -> ExchangeRateCacheFile {
-        let supportURL = FileManager.default.urls(
-            for: .applicationSupportDirectory,
-            in: .userDomainMask
-        )[0]
-        return ExchangeRateCacheFile(
-            fileURL: supportURL.appendingPathComponent("Something/exchange-rates.json")
+        ExchangeRateCacheFile(
+            fileURL: ApplicationSupportFolder.makeFileURL(named: "exchange-rates.json")
         )
     }
 
