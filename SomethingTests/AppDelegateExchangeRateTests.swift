@@ -59,6 +59,30 @@ final class AppDelegateExchangeRateTests: XCTestCase {
         candidatesSubscription.cancel()
     }
 
+    func test_should_retry_the_download_when_the_launcher_opens() async {
+        let appDelegate = makeAppDelegate()
+        let clock = TestClock()
+        let retried = expectation(description: "a launcher open downloads again")
+        retried.assertForOverFulfill = false
+        let attemptCounter = AttemptCounter()
+        let launchDownload = appDelegate.startExchangeRateLoader(
+            ExchangeRateLoader(
+                cacheFile: makeCacheFile(),
+                fetchRates: {
+                    if attemptCounter.recordAttempt() == 2 { retried.fulfill() }
+                    throw URLError(.notConnectedToInternet)
+                },
+                now: { clock.date }
+            )
+        )
+        await launchDownload?.value
+        clock.date += ExchangeRateLoader.retryInterval
+
+        appDelegate.openWindow()
+
+        await fulfillment(of: [retried], timeout: 5)
+    }
+
     func test_should_convert_with_cached_rates_at_once() throws {
         let appDelegate = makeAppDelegate()
         let cacheFile = makeCacheFile()
@@ -75,5 +99,22 @@ final class AppDelegateExchangeRateTests: XCTestCase {
         launcherViewModel.query = "2 eur in jpy"
 
         XCTAssertEqual(launcherViewModel.candidates.first?.name, "= 350 JPY (rate of 2026-12-09)")
+    }
+}
+
+private final class TestClock: @unchecked Sendable {
+    var date = Date(timeIntervalSince1970: 1_800_000_000)
+}
+
+private final class AttemptCounter: @unchecked Sendable {
+    private let lock = NSLock()
+    private var attemptCount = 0
+
+    /// Returns the number of attempts so far, this one included.
+    func recordAttempt() -> Int {
+        lock.withLock {
+            attemptCount += 1
+            return attemptCount
+        }
     }
 }
