@@ -15,6 +15,10 @@ extension AppDelegate {
             return CalculatorSource(copyText: PasteboardWriter.copyText)
         case .unitConversion:
             return UnitConversionSource(copyText: PasteboardWriter.copyText)
+        case .currencyConversion:
+            return Self.makeCurrencyConversionSource(exchangeRateLoader?.rates)
+        case .timeZoneConversion:
+            return Self.makeTimeZoneConversionSource()
         case .quicklink:
             return QuicklinkSource.makeDefault(store: quicklinkStore)
         case .dictionary:
@@ -53,6 +57,14 @@ extension AppDelegate {
         case .addTask:
             return AddTaskSource(captureTask: { [weak self] in self?.captureTask(titled: $0) })
         }
+    }
+
+    static func makeTimeZoneConversionSource() -> TimeZoneConversionSource {
+        TimeZoneConversionSource(
+            now: Date.init,
+            localTimeZone: .current,
+            copyText: PasteboardWriter.copyText
+        )
     }
 
     static func makeWindowSource(_ windows: [SwitchableWindow]) -> WindowSource {

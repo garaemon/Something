@@ -13,13 +13,7 @@ struct QuicklinkStore {
 
     /// Returns the store at `~/Library/Application Support/Something/quicklinks.json`.
     static func makeDefault() -> QuicklinkStore {
-        let supportURL = FileManager.default.urls(
-            for: .applicationSupportDirectory,
-            in: .userDomainMask
-        )[0]
-        return QuicklinkStore(
-            fileURL: supportURL.appendingPathComponent("Something/quicklinks.json")
-        )
+        QuicklinkStore(fileURL: ApplicationSupportFolder.makeFileURL(named: "quicklinks.json"))
     }
 
     /// Reads the file again. A missing file means no quicklinks, and any other

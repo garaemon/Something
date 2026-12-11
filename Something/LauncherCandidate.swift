@@ -58,6 +58,8 @@ enum LauncherCandidateKind: CaseIterable {
     case settings
     case calculator
     case unit
+    case currency
+    case timeZone
     case scratch
     case capture
     case task
@@ -77,6 +79,8 @@ enum LauncherCandidateKind: CaseIterable {
         case .settings: "Settings"
         case .calculator: "Calc"
         case .unit: "Unit"
+        case .currency: "Currency"
+        case .timeZone: "Time"
         case .scratch: "Scratch"
         case .capture: "Capture"
         case .task: "Task"
@@ -99,6 +103,8 @@ enum LauncherCandidateKind: CaseIterable {
         case .settings: "slider.horizontal.3"
         case .calculator: "function"
         case .unit: "ruler"
+        case .currency: "dollarsign.circle"
+        case .timeZone: "globe.asia.australia"
         case .scratch: "text.cursor"
         case .capture: "camera.viewfinder"
         case .task: "checklist"

@@ -17,12 +17,7 @@ struct ScratchStore {
 
     /// Returns the store at `~/Library/Application Support/Something/scratch.py`.
     static func makeDefault() -> ScratchStore {
-        let supportURL = FileManager.default.urls(
-            for: .applicationSupportDirectory,
-            in: .userDomainMask
-        )[0]
-        let fileURL = supportURL.appendingPathComponent("Something/scratch.py")
-        return ScratchStore(fileURL: fileURL)
+        ScratchStore(fileURL: ApplicationSupportFolder.makeFileURL(named: "scratch.py"))
     }
 
     /// Returns the saved text, or `initialText` when no file exists yet.

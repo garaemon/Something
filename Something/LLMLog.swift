@@ -5,7 +5,7 @@ import os
 ///
 ///     log stream --predicate 'subsystem == "com.garaemon.Something"' --level debug
 enum LLMLog {
-    static let logger = Logger(subsystem: "com.garaemon.Something", category: "llm")
+    static let logger = Logger(subsystem: AppLog.subsystem, category: "llm")
     /// The longest part of a stream line that one log message shows.
     static let maximumLineLength = 500
     /// How many skipped `data:` lines a request logs at the info level. The
