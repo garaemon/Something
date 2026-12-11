@@ -6,8 +6,9 @@ struct NamedTimeZone: Equatable {
     let timeZone: TimeZone
 }
 
-/// One zone of the catalog, by its IANA identifier.
-struct TimeZoneDefinition {
+/// Hand-picked names of one zone, such as abbreviations and countries, which the
+/// system database lacks, with the label that a result shows for them.
+struct ManualTimeZoneAlias {
     let label: String
     let identifier: String
     /// Lowercase names, such as `pst` or `los angeles`. Each name belongs to one zone.
@@ -20,14 +21,14 @@ struct TimeZoneDefinition {
 }
 
 /// The time zones that the launcher converts between, by the names that the
-/// user may type for them: the abbreviations and names of `definitions`, then
+/// user may type for them: the abbreviations and names of `manualAliases`, then
 /// the city and the identifier of every zone of the system, such as
 /// `sao paulo` or `america/sao_paulo`.
 enum TimeZoneCatalog {
     // A zone with daylight saving time takes both of its abbreviations, and
     // its label names neither, so that `pst` in July reads as PDT. `cst` is
     // US Central Time; China Standard Time goes by the names of its cities.
-    static let definitions: [TimeZoneDefinition] = [
+    static let manualAliases: [ManualTimeZoneAlias] = [
         define("UTC", "UTC", "utc"),
         define("GMT", "GMT", "gmt"),
         define("JST", "Asia/Tokyo", "jst", "tokyo", "japan"),
@@ -73,11 +74,11 @@ enum TimeZoneCatalog {
         define("WAT", "Africa/Lagos", "wat", "nigeria"),
     ]
 
-    private static let zonesByAlias: [String: NamedTimeZone] = {
+    private static let zonesByManualAlias: [String: NamedTimeZone] = {
         var table: [String: NamedTimeZone] = [:]
-        for definition in definitions {
-            guard let zone = definition.zone else { continue }
-            for alias in definition.aliases {
+        for manualAlias in manualAliases {
+            guard let zone = manualAlias.zone else { continue }
+            for alias in manualAlias.aliases {
                 table[alias] = zone
             }
         }
@@ -102,22 +103,22 @@ enum TimeZoneCatalog {
 
     /// Returns the label of the zone with `identifier`, such as `JST` for
     /// `Asia/Tokyo`, or nil when the system lacks that zone. A city of the
-    /// identifier that `definitions` lists counts as that zone, so that
+    /// identifier that `manualAliases` lists counts as that zone, so that
     /// `Europe/Paris` gets the label of `paris`. Any other zone gets its city,
     /// such as `Bangkok`.
     static func findLabel(forIdentifier identifier: String) -> String? {
-        if let definition = definitions.first(where: { $0.identifier == identifier }) {
-            return definition.label
+        if let manualAlias = manualAliases.first(where: { $0.identifier == identifier }) {
+            return manualAlias.label
         }
         guard TimeZone(identifier: identifier) != nil else { return nil }
         let cityLabel = makeCityLabel(identifier)
-        return zonesByAlias[cityLabel.lowercased()]?.label ?? cityLabel
+        return zonesByManualAlias[cityLabel.lowercased()]?.label ?? cityLabel
     }
 
     /// Returns the time zone that `name` stands for, or nil when no zone has
     /// that name. `name` is lowercase, with words separated by single spaces.
     static func findTimeZone(named name: String) -> NamedTimeZone? {
-        zonesByAlias[name] ?? systemZonesByName[name]
+        zonesByManualAlias[name] ?? systemZonesByName[name]
     }
 
     // `America/Sao_Paulo` becomes `Sao Paulo`.
@@ -130,7 +131,7 @@ enum TimeZoneCatalog {
         _ label: String,
         _ identifier: String,
         _ aliases: String...
-    ) -> TimeZoneDefinition {
-        TimeZoneDefinition(label: label, identifier: identifier, aliases: aliases)
+    ) -> ManualTimeZoneAlias {
+        ManualTimeZoneAlias(label: label, identifier: identifier, aliases: aliases)
     }
 }
