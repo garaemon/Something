@@ -33,6 +33,26 @@ final class TimeZoneConversionTests: XCTestCase {
         XCTAssertEqual(convert("12pm pst in utc", now: summerNow)?.resultText, "19:00 UTC (Fri, Jul 10)")
     }
 
+    func test_should_keep_the_minutes_of_a_time_that_daylight_saving_time_skips() {
+        // Sun, Mar 8, 2026 18:00 UTC; Los Angeles skipped 2:00 through 2:59 that day.
+        let springForwardNow = Date(timeIntervalSince1970: 1_772_992_800)
+
+        XCTAssertEqual(
+            convert("2:30 pst in utc", now: springForwardNow)?.resultText,
+            "10:30 UTC (Sun, Mar 8)"
+        )
+    }
+
+    func test_should_read_a_time_that_daylight_saving_time_repeats_as_the_first_one() {
+        // Sun, Nov 1, 2026 18:00 UTC; Los Angeles went through 1:00 to 1:59 twice that day.
+        let fallBackNow = Date(timeIntervalSince1970: 1_793_556_000)
+
+        XCTAssertEqual(
+            convert("1:30 pst in utc", now: fallBackNow)?.resultText,
+            "08:30 UTC (Sun, Nov 1)"
+        )
+    }
+
     func test_should_accept_zones_of_several_words() {
         XCTAssertEqual(convert("9:30 new york in london")?.resultText, "14:30 London (Thu, Dec 10)")
     }

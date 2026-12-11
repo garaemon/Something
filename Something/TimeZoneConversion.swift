@@ -122,12 +122,14 @@ enum TimeZoneConversion {
         case .clock(let clockTime):
             var calendar = Calendar(identifier: .gregorian)
             calendar.timeZone = timeZone
-            return calendar.date(
-                bySettingHour: clockTime.hour,
-                minute: clockTime.minute,
-                second: 0,
-                of: now
-            )
+            // date(bySettingHour:) rounds a time that the start of daylight
+            // saving time skips, such as 2:30, to 3:00. Components keep the
+            // minutes and land on 3:30. A time that the end of daylight saving
+            // time repeats, such as 1:30, reads as its first, daylight one.
+            var components = calendar.dateComponents([.year, .month, .day], from: now)
+            components.hour = clockTime.hour
+            components.minute = clockTime.minute
+            return calendar.date(from: components)
         }
     }
 
