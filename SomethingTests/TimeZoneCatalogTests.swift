@@ -41,6 +41,12 @@ final class TimeZoneCatalogTests: XCTestCase {
         XCTAssertNil(TimeZoneCatalog.findTimeZone(named: "mars"))
     }
 
+    func test_should_give_each_alias_to_one_zone() {
+        let aliases = TimeZoneCatalog.definitions.flatMap(\.aliases)
+
+        XCTAssertEqual(Set(aliases).count, aliases.count)
+    }
+
     func test_should_build_every_zone() {
         XCTAssertTrue(TimeZoneCatalog.definitions.allSatisfy { $0.zone != nil })
     }
