@@ -7,12 +7,14 @@ struct ClockTime: Equatable {
     /// 0 through 59.
     let minute: Int
 
-    init(hour: Int, minute: Int) {
+    /// Returns the time, or nil when `hour` or `minute` is out of range.
+    init?(hour: Int, minute: Int) {
+        guard (0..<24).contains(hour), (0..<60).contains(minute) else { return nil }
         self.hour = hour
         self.minute = minute
     }
 
-    /// Returns the time that `text` spells, such as `5pm`, `5:30 pm`,
+    /// Returns the time that lowercase `text` spells, such as `5pm`, `5:30 pm`,
     /// `17:30`, `noon`, or `midnight`, or nil for any other text.
     init?(parsing text: String) {
         switch text {
@@ -27,7 +29,6 @@ struct ClockTime: Equatable {
                 ),
                 let hour = Int(match.1),
                 let minute = match.2.map({ Int($0) }) ?? 0,
-                minute < 60,
                 let hourOfDay = Self.convertToHourOfDay(hour, meridiem: match.3)
             else { return nil }
             self.init(hour: hourOfDay, minute: minute)
@@ -37,7 +38,7 @@ struct ClockTime: Equatable {
     private static func convertToHourOfDay(_ hour: Int, meridiem: Substring?) -> Int? {
         switch meridiem {
         case nil:
-            return hour < 24 ? hour : nil
+            return hour
         case .some(let meridiem):
             guard (1...12).contains(hour) else { return nil }
             return hour % 12 + (meridiem == "pm" ? 12 : 0)
@@ -50,7 +51,7 @@ struct TimeZoneConversionResult: Equatable {
     /// The time in the target zone on a 24-hour clock, such as `10:00`.
     let timeText: String
     let zoneLabel: String
-    /// The day in the target zone, such as `Thu, Dec 11`.
+    /// The day in the target zone, such as `Fri, Dec 11`.
     let dayText: String
 
     /// The text that the result row shows and that a pick copies.

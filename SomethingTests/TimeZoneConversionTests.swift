@@ -120,8 +120,16 @@ final class TimeZoneConversionTests: XCTestCase {
         XCTAssertEqual(ClockTime(parsing: "noon"), ClockTime(hour: 12, minute: 0))
     }
 
+    func test_should_parse_midnight() {
+        XCTAssertEqual(ClockTime(parsing: "midnight"), ClockTime(hour: 0, minute: 0))
+    }
+
     func test_should_reject_an_hour_over_12_with_pm() {
         XCTAssertNil(ClockTime(parsing: "13pm"))
+    }
+
+    func test_should_reject_an_hour_out_of_range() {
+        XCTAssertNil(ClockTime(hour: 24, minute: 0))
     }
 
     func test_should_reject_minutes_over_59() {
