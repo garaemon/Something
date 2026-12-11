@@ -1,7 +1,8 @@
 import Foundation
 
-/// One reading of a query such as `10 km in miles`: the amount text, the unit
-/// that the amount is in, and the unit to convert it to, all lowercased.
+/// One reading of a query such as `10 km in miles`: the words before the
+/// separator, the amount text, the unit that the amount is in, and the unit to
+/// convert it to, all lowercased.
 struct ConversionQuery: Equatable {
     /// The words before the separator, joined by single spaces, such as
     /// `10 km` or `5pm pst`.
