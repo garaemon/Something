@@ -33,8 +33,39 @@ final class TimeZoneCatalogTests: XCTestCase {
         XCTAssertEqual(TimeZoneCatalog.findLabel(forIdentifier: "Europe/Paris"), "Central Europe")
     }
 
-    func test_should_find_no_label_for_an_identifier_outside_the_catalog() {
-        XCTAssertNil(TimeZoneCatalog.findLabel(forIdentifier: "Asia/Bangkok"))
+    func test_should_label_a_system_zone_outside_the_list_by_its_city() {
+        XCTAssertEqual(TimeZoneCatalog.findLabel(forIdentifier: "Asia/Kathmandu"), "Kathmandu")
+    }
+
+    func test_should_find_no_label_for_an_unknown_identifier() {
+        XCTAssertNil(TimeZoneCatalog.findLabel(forIdentifier: "Mars/Olympus_Mons"))
+    }
+
+    func test_should_find_any_system_zone_by_its_city() {
+        let zone = TimeZoneCatalog.findTimeZone(named: "sao paulo")
+
+        XCTAssertEqual(zone?.timeZone.identifier, "America/Sao_Paulo")
+    }
+
+    func test_should_label_a_system_zone_by_its_city() {
+        XCTAssertEqual(TimeZoneCatalog.findTimeZone(named: "sao paulo")?.label, "Sao Paulo")
+    }
+
+    func test_should_find_a_zone_by_its_identifier() {
+        let zone = TimeZoneCatalog.findTimeZone(named: "asia/kathmandu")
+
+        XCTAssertEqual(zone?.timeZone.identifier, "Asia/Kathmandu")
+    }
+
+    func test_should_prefer_a_listed_alias_to_a_system_city() {
+        XCTAssertEqual(TimeZoneCatalog.findTimeZone(named: "paris")?.label, "Central Europe")
+    }
+
+    func test_should_find_new_zealand_by_its_daylight_abbreviation() {
+        XCTAssertEqual(
+            TimeZoneCatalog.findTimeZone(named: "nzdt")?.timeZone.identifier,
+            "Pacific/Auckland"
+        )
     }
 
     func test_should_find_nothing_for_an_unknown_name() {

@@ -20,7 +20,9 @@ struct TimeZoneDefinition {
 }
 
 /// The time zones that the launcher converts between, by the names that the
-/// user may type for them.
+/// user may type for them: the abbreviations and names of `definitions`, then
+/// the city and the identifier of every zone of the system, such as
+/// `sao paulo` or `america/sao_paulo`.
 enum TimeZoneCatalog {
     // A zone with daylight saving time takes both of its abbreviations, and
     // its label names neither, so that `pst` in July reads as PDT. `cst` is
@@ -33,7 +35,7 @@ enum TimeZoneCatalog {
         define("China", "Asia/Shanghai", "china", "beijing", "shanghai"),
         define("HKT", "Asia/Hong_Kong", "hkt", "hong kong"),
         define("SGT", "Asia/Singapore", "sgt", "singapore"),
-        define("IST", "Asia/Kolkata", "ist", "india", "delhi", "mumbai"),
+        define("IST", "Asia/Kolkata", "ist", "india", "delhi", "mumbai", "kolkata"),
         define("Central Europe", "Europe/Berlin", "cet", "cest", "berlin", "paris", "amsterdam"),
         define("London", "Europe/London", "bst", "london", "uk"),
         define("ET", "America/New_York", "est", "edt", "new york", "nyc", "boston"),
@@ -49,7 +51,26 @@ enum TimeZoneCatalog {
             "seattle"
         ),
         define("HST", "Pacific/Honolulu", "hst", "hawaii", "honolulu"),
-        define("Sydney", "Australia/Sydney", "aest", "aedt", "sydney"),
+        define("Alaska", "America/Anchorage", "akst", "akdt", "alaska"),
+        define("Atlantic", "America/Halifax", "ast", "adt"),
+        define("Newfoundland", "America/St_Johns", "nst", "ndt", "newfoundland"),
+        define("BRT", "America/Sao_Paulo", "brt", "brazil"),
+        define("ART", "America/Argentina/Buenos_Aires", "art", "argentina"),
+        define("Western Europe", "Europe/Lisbon", "wet", "west", "portugal"),
+        define("Eastern Europe", "Europe/Athens", "eet", "eest"),
+        define("MSK", "Europe/Moscow", "msk", "russia"),
+        define("GST", "Asia/Dubai", "gst", "uae"),
+        define("PKT", "Asia/Karachi", "pkt", "pakistan"),
+        define("ICT", "Asia/Bangkok", "ict", "thailand", "vietnam"),
+        define("WIB", "Asia/Jakarta", "wib", "indonesia"),
+        define("PHT", "Asia/Manila", "pht", "philippines"),
+        define("AWST", "Australia/Perth", "awst"),
+        define("Adelaide", "Australia/Adelaide", "acst", "acdt"),
+        define("Sydney", "Australia/Sydney", "aest", "aedt", "sydney", "melbourne"),
+        define("New Zealand", "Pacific/Auckland", "nzst", "nzdt", "new zealand"),
+        define("SAST", "Africa/Johannesburg", "sast", "south africa"),
+        define("EAT", "Africa/Nairobi", "eat", "kenya"),
+        define("WAT", "Africa/Lagos", "wat", "nigeria"),
     ]
 
     private static let zonesByAlias: [String: NamedTimeZone] = {
@@ -63,24 +84,46 @@ enum TimeZoneCatalog {
         return table
     }()
 
+    // The city keeps its first zone when two identifiers share it, such as
+    // America/Indiana/Indianapolis and the older America/Indianapolis.
+    private static let systemZonesByName: [String: NamedTimeZone] = {
+        var table: [String: NamedTimeZone] = [:]
+        for identifier in TimeZone.knownTimeZoneIdentifiers {
+            guard let timeZone = TimeZone(identifier: identifier) else { continue }
+            let zone = NamedTimeZone(label: makeCityLabel(identifier), timeZone: timeZone)
+            table[identifier.lowercased()] = zone
+            let cityName = zone.label.lowercased()
+            if table[cityName] == nil {
+                table[cityName] = zone
+            }
+        }
+        return table
+    }()
+
     /// Returns the label of the zone with `identifier`, such as `JST` for
-    /// `Asia/Tokyo`, or nil when the catalog lacks that zone. A city of the
-    /// identifier that the catalog lists as an alias also counts, so that
-    /// `Europe/Paris` gets the label of `paris`.
+    /// `Asia/Tokyo`, or nil when the system lacks that zone. A city of the
+    /// identifier that `definitions` lists counts as that zone, so that
+    /// `Europe/Paris` gets the label of `paris`. Any other zone gets its city,
+    /// such as `Bangkok`.
     static func findLabel(forIdentifier identifier: String) -> String? {
         if let definition = definitions.first(where: { $0.identifier == identifier }) {
             return definition.label
         }
-        let cityName = identifier.split(separator: "/").last.map {
-            $0.replacingOccurrences(of: "_", with: " ").lowercased()
-        }
-        return cityName.flatMap { zonesByAlias[$0]?.label }
+        guard TimeZone(identifier: identifier) != nil else { return nil }
+        let cityLabel = makeCityLabel(identifier)
+        return zonesByAlias[cityLabel.lowercased()]?.label ?? cityLabel
     }
 
     /// Returns the time zone that `name` stands for, or nil when no zone has
     /// that name. `name` is lowercase, with words separated by single spaces.
     static func findTimeZone(named name: String) -> NamedTimeZone? {
-        zonesByAlias[name]
+        zonesByAlias[name] ?? systemZonesByName[name]
+    }
+
+    // `America/Sao_Paulo` becomes `Sao Paulo`.
+    private static func makeCityLabel(_ identifier: String) -> String {
+        let city = identifier.split(separator: "/").last.map(String.init) ?? identifier
+        return city.replacingOccurrences(of: "_", with: " ")
     }
 
     private static func define(

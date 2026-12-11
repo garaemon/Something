@@ -73,12 +73,16 @@ final class TimeZoneConversionTests: XCTestCase {
         XCTAssertEqual(result?.zoneLabel, "Central Europe")
     }
 
-    func test_should_label_a_local_zone_outside_the_catalog_by_its_abbreviation() {
-        let bangkok = TimeZone(identifier: "Asia/Bangkok")!
+    func test_should_label_a_local_zone_outside_the_list_by_its_city() {
+        let kathmandu = TimeZone(identifier: "Asia/Kathmandu")!
 
-        let result = TimeZoneConversion.convert("17:30 utc to local", now: winterNow, localTimeZone: bangkok)
+        let result = TimeZoneConversion.convert("17:30 utc to local", now: winterNow, localTimeZone: kathmandu)
 
-        XCTAssertEqual(result?.zoneLabel, bangkok.abbreviation(for: winterNow))
+        XCTAssertEqual(result?.zoneLabel, "Kathmandu")
+    }
+
+    func test_should_convert_to_a_city_outside_the_list() {
+        XCTAssertEqual(convert("12:00 utc in sao paulo")?.resultText, "09:00 Sao Paulo (Thu, Dec 10)")
     }
 
     func test_should_show_summer_time_in_berlin_without_a_standard_time_label() {
