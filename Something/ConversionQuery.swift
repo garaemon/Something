@@ -3,6 +3,9 @@ import Foundation
 /// One reading of a query such as `10 km in miles`: the amount text, the unit
 /// that the amount is in, and the unit to convert it to, all lowercased.
 struct ConversionQuery: Equatable {
+    /// The words before the separator, joined by single spaces, such as
+    /// `10 km` or `5pm pst`.
+    let sourceText: String
     /// The text before the source unit, such as `10` or `(2 + 3) * 2`.
     let amountText: String
     let sourceUnitName: String
@@ -23,6 +26,7 @@ struct ConversionQuery: Equatable {
                 let sourceText = words[..<separatorIndex].joined(separator: " ")
                 let unitStart = findUnitStart(in: sourceText)
                 return ConversionQuery(
+                    sourceText: sourceText,
                     amountText: sourceText[..<unitStart].trimmingCharacters(in: .whitespaces),
                     sourceUnitName: String(sourceText[unitStart...]),
                     targetUnitName: words[(separatorIndex + 1)...].joined(separator: " ")

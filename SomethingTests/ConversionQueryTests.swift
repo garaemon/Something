@@ -8,7 +8,14 @@ final class ConversionQueryTests: XCTestCase {
 
         XCTAssertEqual(
             readings,
-            [ConversionQuery(amountText: "10", sourceUnitName: "km", targetUnitName: "miles")]
+            [
+                ConversionQuery(
+                    sourceText: "10 km",
+                    amountText: "10",
+                    sourceUnitName: "km",
+                    targetUnitName: "miles"
+                ),
+            ]
         )
     }
 
