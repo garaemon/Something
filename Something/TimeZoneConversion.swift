@@ -73,7 +73,14 @@ enum TimeZoneConversion {
         now: Date,
         localTimeZone: TimeZone
     ) -> TimeZoneConversionResult? {
-        let localZone = NamedTimeZone(label: "Local", timeZone: localTimeZone)
+        // A label that names the zone keeps a copied result readable on a
+        // machine in another zone. The system abbreviation is mostly an
+        // offset such as `GMT+1`, so the catalog label comes first.
+        let localZone = NamedTimeZone(
+            label: TimeZoneCatalog.findLabel(forIdentifier: localTimeZone.identifier)
+                ?? localTimeZone.abbreviation(for: now) ?? localTimeZone.identifier,
+            timeZone: localTimeZone
+        )
         return ConversionQuery.makeReadings(of: query).lazy
             .compactMap { reading -> TimeZoneConversionResult? in
                 guard let target = findZone(named: reading.targetUnitName, localZone: localZone),

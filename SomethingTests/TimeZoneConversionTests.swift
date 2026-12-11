@@ -62,7 +62,30 @@ final class TimeZoneConversionTests: XCTestCase {
     }
 
     func test_should_accept_local_as_the_target() {
-        XCTAssertEqual(convert("17:30 utc to local")?.resultText, "02:30 Local (Fri, Dec 11)")
+        XCTAssertEqual(convert("17:30 utc to local")?.resultText, "02:30 JST (Fri, Dec 11)")
+    }
+
+    func test_should_label_the_local_zone_as_the_catalog_does() {
+        let berlin = TimeZone(identifier: "Europe/Berlin")!
+
+        let result = TimeZoneConversion.convert("17:30 utc to local", now: winterNow, localTimeZone: berlin)
+
+        XCTAssertEqual(result?.zoneLabel, "Central Europe")
+    }
+
+    func test_should_label_a_local_zone_outside_the_catalog_by_its_abbreviation() {
+        let bangkok = TimeZone(identifier: "Asia/Bangkok")!
+
+        let result = TimeZoneConversion.convert("17:30 utc to local", now: winterNow, localTimeZone: bangkok)
+
+        XCTAssertEqual(result?.zoneLabel, bangkok.abbreviation(for: winterNow))
+    }
+
+    func test_should_show_summer_time_in_berlin_without_a_standard_time_label() {
+        XCTAssertEqual(
+            convert("9am utc in berlin", now: summerNow)?.resultText,
+            "11:00 Central Europe (Fri, Jul 10)"
+        )
     }
 
     func test_should_reject_a_unit_conversion() {

@@ -34,7 +34,7 @@ enum TimeZoneCatalog {
         define("HKT", "Asia/Hong_Kong", "hkt", "hong kong"),
         define("SGT", "Asia/Singapore", "sgt", "singapore"),
         define("IST", "Asia/Kolkata", "ist", "india", "delhi", "mumbai"),
-        define("CET", "Europe/Berlin", "cet", "cest", "berlin", "paris", "amsterdam"),
+        define("Central Europe", "Europe/Berlin", "cet", "cest", "berlin", "paris", "amsterdam"),
         define("London", "Europe/London", "bst", "london", "uk"),
         define("ET", "America/New_York", "est", "edt", "new york", "nyc", "boston"),
         define("CT", "America/Chicago", "cst", "cdt", "chicago"),
@@ -62,6 +62,20 @@ enum TimeZoneCatalog {
         }
         return table
     }()
+
+    /// Returns the label of the zone with `identifier`, such as `JST` for
+    /// `Asia/Tokyo`, or nil when the catalog lacks that zone. A city of the
+    /// identifier that the catalog lists as an alias also counts, so that
+    /// `Europe/Paris` gets the label of `paris`.
+    static func findLabel(forIdentifier identifier: String) -> String? {
+        if let definition = definitions.first(where: { $0.identifier == identifier }) {
+            return definition.label
+        }
+        let cityName = identifier.split(separator: "/").last.map {
+            $0.replacingOccurrences(of: "_", with: " ").lowercased()
+        }
+        return cityName.flatMap { zonesByAlias[$0]?.label }
+    }
 
     /// Returns the time zone that `name` stands for, or nil when no zone has
     /// that name. `name` is lowercase, with words separated by single spaces.
