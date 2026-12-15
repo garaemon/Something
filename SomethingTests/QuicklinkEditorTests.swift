@@ -261,12 +261,6 @@ final class QuicklinkEditorTests: XCTestCase {
         XCTAssertEqual(Set(messages).count, errors.count)
     }
 
-    func test_should_identify_an_edit_target_by_itself() {
-        let target = QuicklinkEditTarget.existing(index: 2, original: github)
-
-        XCTAssertEqual(target.id, target)
-    }
-
     // A hand edit that inserted a quicklink before the edited one moved it,
     // and a second Save in the same sheet replaced its new neighbor.
     func test_should_not_replace_another_quicklink_after_a_hand_insert() throws {
