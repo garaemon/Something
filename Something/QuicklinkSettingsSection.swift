@@ -19,21 +19,24 @@ struct QuicklinkSettingsSection: View {
                 ForEach(Array(quicklinks.enumerated()), id: \.offset) { index, quicklink in
                     makeRow(quicklink, at: index)
                 }
-                // The sheet hangs on one row, because a grouped Form hands
-                // the modifiers of a Section to each of its rows.
-                HStack {
-                    Button("Add Quicklink…") { editTarget = .new }
-                        .sheet(item: $editTarget) { target in
-                            QuicklinkEditorSheet(editor: editor, target: target)
-                        }
-                    // The window does not watch the file, so a hand edit
-                    // shows on the next open or on Reload.
-                    Button("Reload", action: editor.reload)
-                }
             case .readOnly(let reason):
                 Text("Cannot read quicklinks.json: \(reason)")
                     .foregroundStyle(.orange)
+            }
+            // The sheet hangs on one row, because a grouped Form hands the
+            // modifiers of a Section to each of its rows. The row stays in
+            // both states, so that a save that finds a broken file keeps the
+            // sheet open with its error.
+            HStack {
+                if case .editable = editor.state {
+                    Button("Add Quicklink…") { editTarget = .new }
+                }
+                // The window does not watch the file, so a hand edit shows on
+                // the next open or on Reload.
                 Button("Reload", action: editor.reload)
+            }
+            .sheet(item: $editTarget) { target in
+                QuicklinkEditorSheet(editor: editor, target: target)
             }
         } header: {
             Text("Quicklinks")
