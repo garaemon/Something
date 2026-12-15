@@ -7,7 +7,7 @@ enum QuicklinkLoadResult: Equatable {
     case failed(String)
 }
 
-/// Reads the quicklinks from one JSON file.
+/// Reads and writes the quicklinks of one JSON file.
 struct QuicklinkStore {
     let fileURL: URL
 
