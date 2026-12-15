@@ -21,10 +21,15 @@ struct QuicklinkSettingsSection: View {
                 }
                 // The sheet hangs on one row, because a grouped Form hands
                 // the modifiers of a Section to each of its rows.
-                Button("Add Quicklink…") { editTarget = .new }
-                    .sheet(item: $editTarget) { target in
-                        QuicklinkEditorSheet(editor: editor, target: target)
-                    }
+                HStack {
+                    Button("Add Quicklink…") { editTarget = .new }
+                        .sheet(item: $editTarget) { target in
+                            QuicklinkEditorSheet(editor: editor, target: target)
+                        }
+                    // The window does not watch the file, so a hand edit
+                    // shows on the next open or on Reload.
+                    Button("Reload", action: editor.reload)
+                }
             case .readOnly(let reason):
                 Text("Cannot read quicklinks.json: \(reason)")
                     .foregroundStyle(.orange)
