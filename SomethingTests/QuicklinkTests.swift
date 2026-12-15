@@ -194,6 +194,31 @@ final class QuicklinkStoreSaveTests: XCTestCase {
         XCTAssertEqual(QuicklinkStore(fileURL: targetURL).load(), .loaded(quicklinks))
     }
 
+    // A relative link inside a linked folder resolves against the real
+    // folder, while joining the paths as text resolved ".." in the link.
+    func test_should_resolve_a_relative_link_inside_a_linked_folder() throws {
+        let baseURL = makeFileURL().deletingLastPathComponent()
+        let realFolderURL = baseURL.appendingPathComponent("deep/real")
+        let sharedFolderURL = baseURL.appendingPathComponent("deep/shared")
+        let linkedFolderURL = baseURL.appendingPathComponent("linked")
+        try FileManager.default.createDirectory(
+            at: realFolderURL, withIntermediateDirectories: true)
+        try FileManager.default.createDirectory(
+            at: sharedFolderURL, withIntermediateDirectories: true)
+        try FileManager.default.createSymbolicLink(
+            at: linkedFolderURL, withDestinationURL: realFolderURL)
+        try FileManager.default.createSymbolicLink(
+            atPath: realFolderURL.appendingPathComponent("quicklinks.json").path,
+            withDestinationPath: "../shared/q.json")
+        let quicklinks = [Quicklink(name: "gh", url: "https://github.com")]
+
+        try QuicklinkStore(fileURL: linkedFolderURL.appendingPathComponent("quicklinks.json"))
+            .save(quicklinks)
+
+        let targetURL = sharedFolderURL.appendingPathComponent("q.json")
+        XCTAssertEqual(QuicklinkStore(fileURL: targetURL).load(), .loaded(quicklinks))
+    }
+
     func test_should_leave_out_a_missing_application() throws {
         let store = QuicklinkStore(fileURL: makeFileURL())
 

@@ -57,9 +57,11 @@ struct QuicklinkStore {
         else {
             return url
         }
+        // The folder of the link is resolved first, because ".." in a relative
+        // target leaves the real folder, not a linked one on the way.
         let destinationURL = URL(
             fileURLWithPath: destinationPath,
-            relativeTo: url.deletingLastPathComponent()
+            relativeTo: url.deletingLastPathComponent().resolvingSymlinksInPath()
         ).standardizedFileURL
         return findLinkTarget(of: destinationURL, remainingLinkCount: remainingLinkCount - 1)
     }
