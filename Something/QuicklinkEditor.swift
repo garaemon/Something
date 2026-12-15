@@ -66,6 +66,9 @@ enum QuicklinkEditResult: Equatable {
 final class QuicklinkEditor: ObservableObject {
     let store: QuicklinkStore
     @Published private(set) var state: QuicklinkEditorState
+    /// Why the last removal failed. The editor sheet shows the errors of a
+    /// save itself, so a save only clears this.
+    @Published private(set) var removeErrorMessage: String?
 
     init(store: QuicklinkStore) {
         self.store = store
@@ -74,6 +77,7 @@ final class QuicklinkEditor: ObservableObject {
 
     func reload() {
         state = Self.makeState(from: store.load())
+        removeErrorMessage = nil
     }
 
     /// Validates `draft` and writes it as a new quicklink or in place of the
@@ -98,16 +102,35 @@ final class QuicklinkEditor: ObservableObject {
                 }
                 editedQuicklinks[index] = quicklink
             }
-            return write(editedQuicklinks, replacing: quicklinks)
+            let result = write(editedQuicklinks, replacing: quicklinks)
+            if result == .saved { removeErrorMessage = nil }
+            return result
         }
     }
 
+    /// Removes the quicklink at `index` of the shown list, and keeps the
+    /// reason of a failure in `removeErrorMessage`.
     func remove(at index: Int) -> QuicklinkEditResult {
+        let result = removeQuicklink(at: index)
+        removeErrorMessage = result.errorMessage
+        return result
+    }
+
+    private func removeQuicklink(at index: Int) -> QuicklinkEditResult {
         guard case .editable(let quicklinks) = state else { return .failed(.readOnly) }
         guard quicklinks.indices.contains(index) else { return .failed(.fileChangedOnDisk) }
         var editedQuicklinks = quicklinks
         editedQuicklinks.remove(at: index)
         return write(editedQuicklinks, replacing: quicklinks)
+    }
+
+    private static func isEdited(at index: Int, by target: QuicklinkEditTarget) -> Bool {
+        switch target {
+        case .new:
+            return false
+        case .existing(let editedIndex, _):
+            return editedIndex == index
+        }
     }
 
     private func write(
@@ -124,15 +147,6 @@ final class QuicklinkEditor: ObservableObject {
             try store.save(editedQuicklinks)
         } catch {
             return .failed(.writeFailed(error.localizedDescription))
-    private static func isEdited(at index: Int, by target: QuicklinkEditTarget) -> Bool {
-        switch target {
-        case .new:
-            return false
-        case .existing(let editedIndex, _):
-            return editedIndex == index
-        }
-    }
-
         }
         state = .editable(editedQuicklinks)
         return .saved

@@ -280,4 +280,33 @@ final class QuicklinkEditorTests: XCTestCase {
 
         XCTAssertEqual(retryResult, .failed(.fileChangedOnDisk))
     }
+
+    func test_should_show_the_error_of_a_failed_remove() throws {
+        let editor = try makeEditor(with: [github])
+        try editor.store.save([downloads])
+
+        _ = editor.remove(at: 0)
+
+        XCTAssertNotNil(editor.removeErrorMessage)
+    }
+
+    func test_should_clear_the_remove_error_after_a_save() throws {
+        let editor = try makeEditor(with: [github])
+        try editor.store.save([downloads])
+        _ = editor.remove(at: 0)
+
+        _ = editor.save(QuicklinkDraft(github), for: .new)
+
+        XCTAssertNil(editor.removeErrorMessage)
+    }
+
+    func test_should_clear_the_remove_error_on_reload() throws {
+        let editor = try makeEditor(with: [github])
+        try editor.store.save([downloads])
+        _ = editor.remove(at: 0)
+
+        editor.reload()
+
+        XCTAssertNil(editor.removeErrorMessage)
+    }
 }

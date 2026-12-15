@@ -7,7 +7,6 @@ import SwiftUI
 struct QuicklinkSettingsSection: View {
     @StateObject private var editor: QuicklinkEditor
     @State private var editTarget: QuicklinkEditTarget?
-    @State private var removeErrorMessage: String?
 
     init(store: QuicklinkStore) {
         _editor = StateObject(wrappedValue: QuicklinkEditor(store: store))
@@ -59,17 +58,13 @@ struct QuicklinkSettingsSection: View {
             .buttonStyle(.borderless)
             .help("Edit")
             Button {
-                removeQuicklink(at: index)
+                _ = editor.remove(at: index)
             } label: {
                 Image(systemName: "minus.circle")
             }
             .buttonStyle(.borderless)
             .help("Remove")
         }
-    }
-
-    private func removeQuicklink(at index: Int) {
-        removeErrorMessage = editor.remove(at: index).errorMessage
     }
 
     private func makeFooter() -> some View {
@@ -80,7 +75,7 @@ struct QuicklinkSettingsSection: View {
                     + (editor.store.fileURL.path as NSString).abbreviatingWithTildeInPath
                     + ", which you can also edit by hand."
             )
-            if let removeErrorMessage {
+            if let removeErrorMessage = editor.removeErrorMessage {
                 Text(removeErrorMessage).foregroundStyle(.orange)
             }
         }
