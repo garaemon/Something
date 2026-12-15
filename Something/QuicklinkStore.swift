@@ -29,6 +29,20 @@ struct QuicklinkStore {
         }
     }
 
+    /// Writes `quicklinks` to the file as indented JSON, creating its folder
+    /// when missing. Throws when the folder or the file cannot be written.
+    func save(_ quicklinks: [Quicklink]) throws {
+        let encoder = JSONEncoder()
+        // Indented, because the user may still edit the file by hand.
+        encoder.outputFormatting = [.prettyPrinted, .withoutEscapingSlashes]
+        let data = try encoder.encode(quicklinks)
+        try FileManager.default.createDirectory(
+            at: fileURL.deletingLastPathComponent(),
+            withIntermediateDirectories: true
+        )
+        try data.write(to: fileURL, options: .atomic)
+    }
+
     // DecodingError.localizedDescription only says the data is in the wrong format.
     private static func describe(_ error: Error) -> String {
         guard let decodingError = error as? DecodingError else {
