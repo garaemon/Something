@@ -99,7 +99,7 @@ struct QuicklinkEditorSheet: View {
     init(editor: QuicklinkEditor, target: QuicklinkEditTarget) {
         self.editor = editor
         self.target = target
-        _draft = State(initialValue: Self.makeInitialDraft(editor: editor, target: target))
+        _draft = State(initialValue: Self.makeInitialDraft(for: target))
     }
 
     var body: some View {
@@ -150,12 +150,13 @@ struct QuicklinkEditorSheet: View {
         draft.application = Bundle(url: applicationURL)?.bundleIdentifier ?? applicationURL.path
     }
 
-    private static func makeInitialDraft(
-        editor: QuicklinkEditor,
-        target: QuicklinkEditTarget
-    ) -> QuicklinkDraft {
-        guard case .existing(_, let original) = target else { return QuicklinkDraft() }
-        return QuicklinkDraft(original)
+    private static func makeInitialDraft(for target: QuicklinkEditTarget) -> QuicklinkDraft {
+        switch target {
+        case .new:
+            return QuicklinkDraft()
+        case .existing(_, let original):
+            return QuicklinkDraft(original)
+        }
     }
 }
 
