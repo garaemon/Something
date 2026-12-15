@@ -26,7 +26,8 @@ class AppDelegate: NSObject, NSApplicationDelegate {
             SettingsView(
                 settings: self.settings,
                 sidedHotKeyMonitor: self.sidedHotKeyMonitor,
-                fetchLLMModelNames: self.fetchLLMModelNames
+                fetchLLMModelNames: self.fetchLLMModelNames,
+                quicklinkStore: self.quicklinkStore
             )
         })
     var settingsWindow: NSWindow? { settingsWindowPresenter.window }

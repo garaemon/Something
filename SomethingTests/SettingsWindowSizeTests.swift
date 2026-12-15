@@ -19,7 +19,10 @@ final class SettingsWindowSizeTests: XCTestCase {
                 isAccessibilityTrusted: { false },
                 runCommand: { _ in }
             ),
-            fetchLLMModelNames: { _ in [] }
+            fetchLLMModelNames: { _ in [] },
+            quicklinkStore: QuicklinkStore(
+                fileURL: URL(fileURLWithPath: "/nonexistent/quicklinks.json")
+            )
         )
         let window = NSWindow(
             contentRect: .zero,
