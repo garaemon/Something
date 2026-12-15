@@ -39,12 +39,29 @@ struct QuicklinkStore {
         let data = try encoder.encode(quicklinks)
         // An atomic write renames a new file over the path, which would
         // replace a link, such as one into a dotfiles repository.
-        let targetURL = fileURL.resolvingSymlinksInPath()
+        let targetURL = Self.findLinkTarget(of: fileURL)
         try FileManager.default.createDirectory(
             at: targetURL.deletingLastPathComponent(),
             withIntermediateDirectories: true
         )
         try data.write(to: targetURL, options: .atomic)
+    }
+
+    // resolvingSymlinksInPath() returns a link whose target is missing as it
+    // is, so the links are followed by hand. The limit stops a link cycle.
+    private static func findLinkTarget(of url: URL, remainingLinkCount: Int = 32) -> URL {
+        guard remainingLinkCount > 0,
+            let destinationPath = try? FileManager.default.destinationOfSymbolicLink(
+                atPath: url.path
+            )
+        else {
+            return url
+        }
+        let destinationURL = URL(
+            fileURLWithPath: destinationPath,
+            relativeTo: url.deletingLastPathComponent()
+        ).standardizedFileURL
+        return findLinkTarget(of: destinationURL, remainingLinkCount: remainingLinkCount - 1)
     }
 
     // DecodingError.localizedDescription only says the data is in the wrong format.

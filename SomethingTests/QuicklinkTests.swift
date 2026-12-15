@@ -179,6 +179,21 @@ final class QuicklinkStoreSaveTests: XCTestCase {
         XCTAssertEqual(QuicklinkStore(fileURL: targetURL).load(), .loaded(quicklinks))
     }
 
+    // A link made before its target exists, such as one into a dotfiles
+    // repository, resolved to itself and was replaced by a plain file.
+    func test_should_create_the_missing_target_of_a_symbolic_link() throws {
+        let linkURL = makeFileURL()
+        let directory = linkURL.deletingLastPathComponent()
+        let targetURL = directory.appendingPathComponent("target.json")
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        try FileManager.default.createSymbolicLink(at: linkURL, withDestinationURL: targetURL)
+        let quicklinks = [Quicklink(name: "gh", url: "https://github.com")]
+
+        try QuicklinkStore(fileURL: linkURL).save(quicklinks)
+
+        XCTAssertEqual(QuicklinkStore(fileURL: targetURL).load(), .loaded(quicklinks))
+    }
+
     func test_should_leave_out_a_missing_application() throws {
         let store = QuicklinkStore(fileURL: makeFileURL())
 
