@@ -143,7 +143,7 @@ final class QuicklinkEditorTests: XCTestCase {
         let editor = try makeEditor(with: [github, downloads])
         let renamed = Quicklink(name: "git", url: github.url)
 
-        _ = editor.save(QuicklinkDraft(renamed), for: .existing(index: 0))
+        _ = editor.save(QuicklinkDraft(renamed), for: .existing(index: 0, original: github))
 
         XCTAssertEqual(editor.state, .editable([renamed, downloads]))
     }
@@ -151,7 +151,7 @@ final class QuicklinkEditorTests: XCTestCase {
     func test_should_keep_the_name_of_the_edited_quicklink_free() throws {
         let editor = try makeEditor(with: [github])
 
-        let result = editor.save(QuicklinkDraft(github), for: .existing(index: 0))
+        let result = editor.save(QuicklinkDraft(github), for: .existing(index: 0, original: github))
 
         XCTAssertEqual(result, .saved)
     }
@@ -160,7 +160,7 @@ final class QuicklinkEditorTests: XCTestCase {
         let editor = try makeEditor(with: [github, downloads])
         let draft = QuicklinkDraft(name: "dl", url: github.url, application: nil)
 
-        let result = editor.save(draft, for: .existing(index: 0))
+        let result = editor.save(draft, for: .existing(index: 0, original: github))
 
         XCTAssertEqual(result, .failed(.invalid(.duplicateName)))
     }
@@ -214,7 +214,8 @@ final class QuicklinkEditorTests: XCTestCase {
     func test_should_refuse_to_edit_an_index_that_the_file_lacks() throws {
         let editor = try makeEditor(with: [github])
 
-        let result = editor.save(QuicklinkDraft(downloads), for: .existing(index: 3))
+        let result = editor.save(
+            QuicklinkDraft(downloads), for: .existing(index: 3, original: github))
 
         XCTAssertEqual(result, .failed(.fileChangedOnDisk))
     }
@@ -260,6 +261,23 @@ final class QuicklinkEditorTests: XCTestCase {
     }
 
     func test_should_identify_an_edit_target_by_itself() {
-        XCTAssertEqual(QuicklinkEditTarget.existing(index: 2).id, .existing(index: 2))
+        let target = QuicklinkEditTarget.existing(index: 2, original: github)
+
+        XCTAssertEqual(target.id, target)
+    }
+
+    // A hand edit that inserted a quicklink before the edited one moved it,
+    // and a second Save in the same sheet replaced its new neighbor.
+    func test_should_not_replace_another_quicklink_after_a_hand_insert() throws {
+        let editor = try makeEditor(with: [github, downloads])
+        let renamed = QuicklinkDraft(name: "dd", url: downloads.url, application: nil)
+        let target = QuicklinkEditTarget.existing(index: 1, original: downloads)
+        let inserted = Quicklink(name: "new", url: "https://example.com")
+        try editor.store.save([inserted, github, downloads])
+        _ = editor.save(renamed, for: target)
+
+        let retryResult = editor.save(renamed, for: target)
+
+        XCTAssertEqual(retryResult, .failed(.fileChangedOnDisk))
     }
 }

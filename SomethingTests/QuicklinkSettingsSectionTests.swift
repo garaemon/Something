@@ -49,7 +49,16 @@ final class QuicklinkSettingsSectionTests: XCTestCase {
     func test_should_lay_out_the_sheet_of_a_quicklink_with_an_application() throws {
         let editor = QuicklinkEditor(store: try makeStore(contents: quicklinksJSON))
 
-        let hostingView = layOut(QuicklinkEditorSheet(editor: editor, target: .existing(index: 1)))
+        let target = QuicklinkEditTarget.existing(
+            index: 1,
+            original: Quicklink(
+                name: "calc",
+                url: "file:///tmp",
+                application: "/System/Applications/Calculator.app"
+            )
+        )
+
+        let hostingView = layOut(QuicklinkEditorSheet(editor: editor, target: target))
 
         XCTAssertGreaterThan(hostingView.fittingSize.height, 0)
     }

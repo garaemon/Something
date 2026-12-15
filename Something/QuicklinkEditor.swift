@@ -12,7 +12,9 @@ enum QuicklinkEditorState: Equatable {
 /// The quicklink that the editor sheet saves into.
 enum QuicklinkEditTarget: Hashable, Identifiable {
     case new
-    case existing(index: Int)
+    /// The quicklink at `index` when the sheet opened. A save fails unless the
+    /// list still holds `original` there, because a hand edit can move it.
+    case existing(index: Int, original: Quicklink)
 
     var id: Self { self }
 }
@@ -79,7 +81,7 @@ final class QuicklinkEditor: ObservableObject {
     func save(_ draft: QuicklinkDraft, for target: QuicklinkEditTarget) -> QuicklinkEditResult {
         guard case .editable(let quicklinks) = state else { return .failed(.readOnly) }
         let otherNames = quicklinks.enumerated()
-            .filter { target != .existing(index: $0.offset) }
+            .filter { !Self.isEdited(at: $0.offset, by: target) }
             .map(\.element.name)
         switch draft.validate(otherNames: otherNames) {
         case .failure(let validationError):
@@ -89,8 +91,9 @@ final class QuicklinkEditor: ObservableObject {
             switch target {
             case .new:
                 editedQuicklinks.append(quicklink)
-            case .existing(let index):
-                guard editedQuicklinks.indices.contains(index) else {
+            case .existing(let index, let original):
+                guard editedQuicklinks.indices.contains(index), editedQuicklinks[index] == original
+                else {
                     return .failed(.fileChangedOnDisk)
                 }
                 editedQuicklinks[index] = quicklink
@@ -121,6 +124,15 @@ final class QuicklinkEditor: ObservableObject {
             try store.save(editedQuicklinks)
         } catch {
             return .failed(.writeFailed(error.localizedDescription))
+    private static func isEdited(at index: Int, by target: QuicklinkEditTarget) -> Bool {
+        switch target {
+        case .new:
+            return false
+        case .existing(let editedIndex, _):
+            return editedIndex == index
+        }
+    }
+
         }
         state = .editable(editedQuicklinks)
         return .saved

@@ -52,7 +52,7 @@ struct QuicklinkSettingsSection: View {
                 QuicklinkApplicationLabel(application: application)
             }
             Button {
-                editTarget = .existing(index: index)
+                editTarget = .existing(index: index, original: quicklink)
             } label: {
                 Image(systemName: "pencil")
             }
@@ -163,12 +163,8 @@ struct QuicklinkEditorSheet: View {
         editor: QuicklinkEditor,
         target: QuicklinkEditTarget
     ) -> QuicklinkDraft {
-        guard case .existing(let index) = target, case .editable(let quicklinks) = editor.state,
-            quicklinks.indices.contains(index)
-        else {
-            return QuicklinkDraft()
-        }
-        return QuicklinkDraft(quicklinks[index])
+        guard case .existing(_, let original) = target else { return QuicklinkDraft() }
+        return QuicklinkDraft(original)
     }
 }
 
