@@ -30,17 +30,21 @@ struct QuicklinkStore {
     }
 
     /// Writes `quicklinks` to the file as indented JSON, creating its folder
-    /// when missing. Throws when the folder or the file cannot be written.
+    /// when missing. A symbolic link stays a link, and its target gets the
+    /// JSON. Throws when the folder or the file cannot be written.
     func save(_ quicklinks: [Quicklink]) throws {
         let encoder = JSONEncoder()
         // Indented, because the user may still edit the file by hand.
         encoder.outputFormatting = [.prettyPrinted, .withoutEscapingSlashes]
         let data = try encoder.encode(quicklinks)
+        // An atomic write renames a new file over the path, which would
+        // replace a link, such as one into a dotfiles repository.
+        let targetURL = fileURL.resolvingSymlinksInPath()
         try FileManager.default.createDirectory(
-            at: fileURL.deletingLastPathComponent(),
+            at: targetURL.deletingLastPathComponent(),
             withIntermediateDirectories: true
         )
-        try data.write(to: fileURL, options: .atomic)
+        try data.write(to: targetURL, options: .atomic)
     }
 
     // DecodingError.localizedDescription only says the data is in the wrong format.

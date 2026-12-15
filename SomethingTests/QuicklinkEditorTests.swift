@@ -88,6 +88,22 @@ final class QuicklinkStoreSaveTests: XCTestCase {
         XCTAssertEqual(store.load(), .loaded(quicklinks))
     }
 
+    // An atomic write renames a new file over the path, which replaced a
+    // symbolic link, such as one into a dotfiles repository, with a file.
+    func test_should_write_through_a_symbolic_link() throws {
+        let linkURL = makeFileURL()
+        let targetURL = linkURL.deletingLastPathComponent().appendingPathComponent("target.json")
+        let store = QuicklinkStore(fileURL: linkURL)
+        try store.save([])
+        try FileManager.default.moveItem(at: linkURL, to: targetURL)
+        try FileManager.default.createSymbolicLink(at: linkURL, withDestinationURL: targetURL)
+        let quicklinks = [Quicklink(name: "gh", url: "https://github.com")]
+
+        try store.save(quicklinks)
+
+        XCTAssertEqual(QuicklinkStore(fileURL: targetURL).load(), .loaded(quicklinks))
+    }
+
     func test_should_leave_out_a_missing_application() throws {
         let store = QuicklinkStore(fileURL: makeFileURL())
 
