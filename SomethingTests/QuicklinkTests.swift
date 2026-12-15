@@ -142,3 +142,49 @@ final class QuicklinkSourceTests: XCTestCase {
         XCTAssertNil(candidates[0].defaultAction)
     }
 }
+
+final class QuicklinkStoreSaveTests: XCTestCase {
+    private func makeFileURL() -> URL {
+        let directory = FileManager.default.temporaryDirectory
+            .appendingPathComponent(UUID().uuidString)
+        addTeardownBlock { try? FileManager.default.removeItem(at: directory) }
+        return directory.appendingPathComponent("quicklinks.json")
+    }
+
+    func test_should_load_what_it_saved_in_a_new_folder() throws {
+        let store = QuicklinkStore(fileURL: makeFileURL())
+        let quicklinks = [
+            Quicklink(name: "gh", url: "https://github.com/search?q={query}"),
+            Quicklink(name: "dl", url: "file:///tmp", application: "com.apple.finder"),
+        ]
+
+        try store.save(quicklinks)
+
+        XCTAssertEqual(store.load(), .loaded(quicklinks))
+    }
+
+    // An atomic write renames a new file over the path, which replaced a
+    // symbolic link, such as one into a dotfiles repository, with a file.
+    func test_should_write_through_a_symbolic_link() throws {
+        let linkURL = makeFileURL()
+        let targetURL = linkURL.deletingLastPathComponent().appendingPathComponent("target.json")
+        let store = QuicklinkStore(fileURL: linkURL)
+        try store.save([])
+        try FileManager.default.moveItem(at: linkURL, to: targetURL)
+        try FileManager.default.createSymbolicLink(at: linkURL, withDestinationURL: targetURL)
+        let quicklinks = [Quicklink(name: "gh", url: "https://github.com")]
+
+        try store.save(quicklinks)
+
+        XCTAssertEqual(QuicklinkStore(fileURL: targetURL).load(), .loaded(quicklinks))
+    }
+
+    func test_should_leave_out_a_missing_application() throws {
+        let store = QuicklinkStore(fileURL: makeFileURL())
+
+        try store.save([Quicklink(name: "gh", url: "https://github.com")])
+
+        let text = try String(contentsOf: store.fileURL, encoding: .utf8)
+        XCTAssertFalse(text.contains("application"), text)
+    }
+}
