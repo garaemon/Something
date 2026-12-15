@@ -145,13 +145,7 @@ struct QuicklinkEditorSheet: View {
     }
 
     private func chooseApplication() {
-        let openPanel = NSOpenPanel()
-        openPanel.allowedContentTypes = [.applicationBundle]
-        openPanel.allowsMultipleSelection = false
-        openPanel.canChooseDirectories = false
-        openPanel.directoryURL = URL(fileURLWithPath: "/Applications")
-        openPanel.prompt = "Choose"
-        guard openPanel.runModal() == .OK, let applicationURL = openPanel.url else { return }
+        guard let applicationURL = ApplicationChooser.chooseApplicationURL() else { return }
         // A bundle identifier still finds the application after it moves.
         draft.application = Bundle(url: applicationURL)?.bundleIdentifier ?? applicationURL.path
     }

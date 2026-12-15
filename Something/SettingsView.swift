@@ -1,6 +1,5 @@
 import AppKit
 import SwiftUI
-import UniformTypeIdentifiers
 
 /// The settings window: the global hot keys, the git repositories folder, the
 /// Dock icon, the folders whose files the launcher lists, the quicklinks, the
@@ -209,16 +208,10 @@ struct SettingsView: View {
     }
 
     private func chooseApplication(forBindingID bindingID: UUID) {
-        let openPanel = NSOpenPanel()
-        openPanel.allowedContentTypes = [.applicationBundle]
-        openPanel.allowsMultipleSelection = false
-        openPanel.canChooseDirectories = false
-        openPanel.directoryURL = URL(fileURLWithPath: "/Applications")
-        openPanel.prompt = "Choose"
         // The picker still shows "Open Application…" after a cancel, because
         // no setting changed; a new identity makes it show the saved command.
         defer { commandPickerGeneration += 1 }
-        guard openPanel.runModal() == .OK, let applicationURL = openPanel.url else { return }
+        guard let applicationURL = ApplicationChooser.chooseApplicationURL() else { return }
         let target = ApplicationTarget(
             path: applicationURL.path,
             bundleIdentifier: Bundle(url: applicationURL)?.bundleIdentifier

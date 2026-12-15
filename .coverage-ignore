@@ -7,6 +7,7 @@ Something/AppDelegate+ApplicationHotKey.swift
 Something/AppDelegate+Capture.swift
 Something/AppDelegate+OrgCapture.swift
 Something/AppDelegate+PasteBack.swift
+Something/ApplicationChooser.swift
 Something/CaptureLauncher.swift
 Something/CGKeyEventTapInstaller.swift
 Something/PasteboardWriter.swift
