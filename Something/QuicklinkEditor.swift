@@ -26,6 +26,9 @@ enum QuicklinkEditError: Error, Equatable {
     /// The file differs from the list that the user edited, such as after a
     /// hand edit. The editor shows the file instead.
     case fileChangedOnDisk
+    /// The edited quicklink is no longer where the sheet found it, so a save
+    /// from the same sheet can never succeed.
+    case editedQuicklinkMoved
     case writeFailed(String)
 
     /// One sentence for the settings window.
@@ -37,6 +40,9 @@ enum QuicklinkEditError: Error, Equatable {
             return "quicklinks.json does not parse, so the settings window does not change it."
         case .fileChangedOnDisk:
             return "quicklinks.json changed on disk. The list now shows the file; try again."
+        case .editedQuicklinkMoved:
+            return "quicklinks.json changed on disk, and this quicklink moved or changed. "
+                + "Cancel, then edit it again from the list."
         case .writeFailed(let reason):
             return "Cannot save quicklinks.json: \(reason)"
         }
@@ -98,7 +104,7 @@ final class QuicklinkEditor: ObservableObject {
             case .existing(let index, let original):
                 guard editedQuicklinks.indices.contains(index), editedQuicklinks[index] == original
                 else {
-                    return .failed(.fileChangedOnDisk)
+                    return .failed(.editedQuicklinkMoved)
                 }
                 editedQuicklinks[index] = quicklink
             }

@@ -217,7 +217,7 @@ final class QuicklinkEditorTests: XCTestCase {
         let result = editor.save(
             QuicklinkDraft(downloads), for: .existing(index: 3, original: github))
 
-        XCTAssertEqual(result, .failed(.fileChangedOnDisk))
+        XCTAssertEqual(result, .failed(.editedQuicklinkMoved))
     }
 
     func test_should_refuse_to_remove_an_index_that_the_file_lacks() throws {
@@ -252,7 +252,8 @@ final class QuicklinkEditorTests: XCTestCase {
 
     func test_should_explain_every_edit_error() {
         let errors: [QuicklinkEditError] = [
-            .invalid(.emptyName), .readOnly, .fileChangedOnDisk, .writeFailed("disk full"),
+            .invalid(.emptyName), .readOnly, .fileChangedOnDisk, .editedQuicklinkMoved,
+            .writeFailed("disk full"),
         ]
 
         let messages = errors.compactMap { QuicklinkEditResult.failed($0).errorMessage }
@@ -278,7 +279,7 @@ final class QuicklinkEditorTests: XCTestCase {
 
         let retryResult = editor.save(renamed, for: target)
 
-        XCTAssertEqual(retryResult, .failed(.fileChangedOnDisk))
+        XCTAssertEqual(retryResult, .failed(.editedQuicklinkMoved))
     }
 
     func test_should_show_the_error_of_a_failed_remove() throws {
