@@ -19,7 +19,12 @@ struct QuicklinkSettingsSection: View {
                 ForEach(Array(quicklinks.enumerated()), id: \.offset) { index, quicklink in
                     makeRow(quicklink, at: index)
                 }
+                // The sheet hangs on one row, because a grouped Form hands
+                // the modifiers of a Section to each of its rows.
                 Button("Add Quicklink…") { editTarget = .new }
+                    .sheet(item: $editTarget) { target in
+                        QuicklinkEditorSheet(editor: editor, target: target)
+                    }
             case .readOnly(let reason):
                 Text("Cannot read quicklinks.json: \(reason)")
                     .foregroundStyle(.orange)
@@ -29,9 +34,6 @@ struct QuicklinkSettingsSection: View {
             Text("Quicklinks")
         } footer: {
             makeFooter()
-        }
-        .sheet(item: $editTarget) { target in
-            QuicklinkEditorSheet(editor: editor, target: target)
         }
     }
 
