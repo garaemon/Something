@@ -7,7 +7,7 @@ enum QuicklinkLoadResult: Equatable {
     case failed(String)
 }
 
-/// Reads the quicklinks from one JSON file.
+/// Reads and writes the quicklinks of one JSON file.
 struct QuicklinkStore {
     let fileURL: URL
 
@@ -27,6 +27,43 @@ struct QuicklinkStore {
         } catch {
             return .failed(Self.describe(error))
         }
+    }
+
+    /// Writes `quicklinks` to the file as indented JSON, creating its folder
+    /// when missing. A symbolic link stays a link, and its target gets the
+    /// JSON. Throws when the folder or the file cannot be written.
+    func save(_ quicklinks: [Quicklink]) throws {
+        let encoder = JSONEncoder()
+        // Indented, because the user may still edit the file by hand.
+        encoder.outputFormatting = [.prettyPrinted, .withoutEscapingSlashes]
+        let data = try encoder.encode(quicklinks)
+        // An atomic write renames a new file over the path, which would
+        // replace a link, such as one into a dotfiles repository.
+        let targetURL = Self.findLinkTarget(of: fileURL)
+        try FileManager.default.createDirectory(
+            at: targetURL.deletingLastPathComponent(),
+            withIntermediateDirectories: true
+        )
+        try data.write(to: targetURL, options: .atomic)
+    }
+
+    // resolvingSymlinksInPath() returns a link whose target is missing as it
+    // is, so the links are followed by hand. The limit stops a link cycle.
+    private static func findLinkTarget(of url: URL, remainingLinkCount: Int = 32) -> URL {
+        guard remainingLinkCount > 0,
+            let destinationPath = try? FileManager.default.destinationOfSymbolicLink(
+                atPath: url.path
+            )
+        else {
+            return url
+        }
+        // The folder of the link is resolved first, because ".." in a relative
+        // target leaves the real folder, not a linked one on the way.
+        let destinationURL = URL(
+            fileURLWithPath: destinationPath,
+            relativeTo: url.deletingLastPathComponent().resolvingSymlinksInPath()
+        ).standardizedFileURL
+        return findLinkTarget(of: destinationURL, remainingLinkCount: remainingLinkCount - 1)
     }
 
     // DecodingError.localizedDescription only says the data is in the wrong format.

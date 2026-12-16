@@ -1,15 +1,17 @@
 import AppKit
 import SwiftUI
-import UniformTypeIdentifiers
 
 /// The settings window: the global hot keys, the git repositories folder, the
-/// Dock icon, the folders whose files the launcher lists, the local language model, the
-/// keywords and prompts of the AI commands, and the mascot's skin colors.
+/// Dock icon, the folders whose files the launcher lists, the quicklinks, the
+/// local language model, the keywords and prompts of the AI commands, and the
+/// mascot's skin colors.
 struct SettingsView: View {
     @ObservedObject var settings: AppSettings
     @ObservedObject var sidedHotKeyMonitor: SidedHotKeyMonitor
     /// Lists the models of the language model server for the model menu.
     let fetchLLMModelNames: LLMModelFetcher
+    /// The file that the Quicklinks section reads and writes.
+    let quicklinkStore: QuicklinkStore
     @State private var commandPickerGeneration = 0
     /// The height of the whole form, measured after layout. It starts at the
     /// screen limit so that the first frame of the window is not empty.
@@ -68,6 +70,7 @@ struct SettingsView: View {
             }
             hotKeysSection
             fileFoldersSection
+            QuicklinkSettingsSection(store: quicklinkStore)
             LanguageModelSettingsSection(settings: settings, fetchModelNames: fetchLLMModelNames)
             AICommandSettingsSection(settings: settings)
             TranslationSettingsSection(settings: settings)
@@ -205,16 +208,10 @@ struct SettingsView: View {
     }
 
     private func chooseApplication(forBindingID bindingID: UUID) {
-        let openPanel = NSOpenPanel()
-        openPanel.allowedContentTypes = [.applicationBundle]
-        openPanel.allowsMultipleSelection = false
-        openPanel.canChooseDirectories = false
-        openPanel.directoryURL = URL(fileURLWithPath: "/Applications")
-        openPanel.prompt = "Choose"
         // The picker still shows "Open Application…" after a cancel, because
         // no setting changed; a new identity makes it show the saved command.
         defer { commandPickerGeneration += 1 }
-        guard openPanel.runModal() == .OK, let applicationURL = openPanel.url else { return }
+        guard let applicationURL = ApplicationChooser.chooseApplicationURL() else { return }
         let target = ApplicationTarget(
             path: applicationURL.path,
             bundleIdentifier: Bundle(url: applicationURL)?.bundleIdentifier

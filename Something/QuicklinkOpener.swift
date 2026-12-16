@@ -29,7 +29,9 @@ enum QuicklinkOpener {
         NSLog("Failed to open %@", url.absoluteString)
     }
 
-    private static func findApplication(_ bundleIdentifierOrPath: String) -> URL? {
+    /// Returns the URL of the application with this bundle identifier or path,
+    /// or nil when none exists.
+    static func findApplication(_ bundleIdentifierOrPath: String) -> URL? {
         let expandedPath = (bundleIdentifierOrPath as NSString).expandingTildeInPath
         if expandedPath.hasPrefix("/") {
             return FileManager.default.fileExists(atPath: expandedPath)
