@@ -155,7 +155,11 @@ A reader should understand the approach before opening the diff. Cover these poi
 - The reason for the approach, and the alternatives that were rejected, when there was a real choice.
 - The trade-offs and the known limits of the approach.
 
-Keep the section in proportion to the change. One or two sentences are enough for a small fix.
+Start the section with a [Mermaid](https://mermaid.js.org) diagram in a `mermaid` code block, which GitHub renders in the description.
+Use a flowchart for the data flow between the types, a state diagram for modes, or a sequence diagram for calls whose order matters.
+Name the nodes after the types in the code, and leave the reasons to the text.
+
+Keep the section in proportion to the change. One or two sentences without a diagram are enough for a small fix.
 
 ## Architecture
 
