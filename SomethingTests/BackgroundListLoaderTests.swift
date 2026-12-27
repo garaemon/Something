@@ -73,6 +73,24 @@ final class BackgroundListLoaderTests: XCTestCase {
         loadRelease.signal()
     }
 
+    func test_should_load_again_after_change_during_load() {
+        let loadRelease = DispatchSemaphore(value: 0)
+        let loads = expectation(description: "a second load runs")
+        loads.expectedFulfillmentCount = 2
+        let loader = makeLoader(keyBox: KeyBox("root")) { _ in
+            loads.fulfill()
+            loadRelease.wait()
+            return []
+        }
+        loader.refresh()
+
+        loader.refreshAfterChange()
+        loadRelease.signal()
+        loadRelease.signal()
+
+        wait(for: [loads], timeout: 5)
+    }
+
     func test_should_load_new_key_when_key_changes_during_load() {
         let keyBox = KeyBox("old")
         let loadRelease = DispatchSemaphore(value: 0)

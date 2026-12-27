@@ -17,6 +17,7 @@ final class BackgroundListLoader<Key: Equatable, Item> {
     // A walk of a large folder can outlast a hotkey press, so repeated
     // presses would otherwise pile up stale loads.
     private var isLoading = false
+    private var needsReload = false
     private let queue: DispatchQueue
 
     /// Creates a loader that reads the current key, and the function that
@@ -48,6 +49,13 @@ final class BackgroundListLoader<Key: Equatable, Item> {
         }
     }
 
+    /// Starts a load, or another one after the running one, which may have read
+    /// the items before they changed.
+    func refreshAfterChange() {
+        needsReload = isLoading
+        refresh()
+    }
+
     // A key change during a load was skipped by the isLoading guard, so the
     // stale result is dropped and the new key is loaded.
     private func finishRefresh(_ items: [Item], loadedKey: Key) {
@@ -58,5 +66,9 @@ final class BackgroundListLoader<Key: Equatable, Item> {
         }
         cachedItems = items
         onItemsLoaded(items)
+        if needsReload {
+            needsReload = false
+            refresh()
+        }
     }
 }

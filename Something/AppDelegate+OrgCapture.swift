@@ -14,9 +14,12 @@ extension AppDelegate {
         let capturer = OrgTaskCapturer.makeLive(
             orgDirectory: URL(fileURLWithPath: settings.orgDirectoryPath, isDirectory: true)
         )
-        Self.orgCaptureQueue.async {
+        Self.orgCaptureQueue.async { [weak self] in
             let didCapture = capturer.capture(task)
-            if !didCapture {
+            if didCapture {
+                // The task may be due before the next regular scan.
+                DispatchQueue.main.async { self?.taskReminderMonitor?.refreshAfterChange() }
+            } else {
                 NSLog("Something: could not capture the task \"%@\"", task.title)
                 // The launcher is already closed, so a beep is the only signal.
                 DispatchQueue.main.async { NSSound.beep() }
