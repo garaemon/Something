@@ -35,16 +35,19 @@ final class TaskReminderMonitor {
     func start(interval: TimeInterval = TaskReminderMonitor.scanInterval) {
         refresh()
         timer?.invalidate()
-        timer = Timer.scheduledTimer(withTimeInterval: interval, repeats: true) {
-            [weak self] timer in
-            MainActor.assumeIsolated {
-                guard let self else {
-                    timer.invalidate()
-                    return
+        timer = Timer.scheduledTimer(
+            withTimeInterval: interval,
+            repeats: true,
+            block: { [weak self] timer in
+                MainActor.assumeIsolated {
+                    guard let self else {
+                        timer.invalidate()
+                        return
+                    }
+                    self.refresh()
                 }
-                self.refresh()
             }
-        }
+        )
     }
 
     /// Scans now, unless a scan is running.
