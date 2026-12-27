@@ -16,11 +16,8 @@ struct TaskSchedule: Equatable {
 
     private func makeDayText(now: Date, calendar: Calendar) -> String {
         if calendar.isDate(date, inSameDayAs: now) { return "today" }
-        if let tomorrow = calendar.date(byAdding: .day, value: 1, to: now),
-            calendar.isDate(date, inSameDayAs: tomorrow)
-        {
-            return "tomorrow"
-        }
+        let tomorrow = calendar.date(byAdding: .day, value: 1, to: now)
+        if tomorrow.map({ calendar.isDate(date, inSameDayAs: $0) }) == true { return "tomorrow" }
         let isThisYear = calendar.isDate(date, equalTo: now, toGranularity: .year)
         let pattern = isThisYear ? "EEE, MMM d" : "EEE, MMM d, yyyy"
         return makeFormatter(pattern, calendar: calendar).string(from: date)
