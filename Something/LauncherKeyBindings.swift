@@ -10,13 +10,16 @@ enum LauncherKeyCommand: Equatable {
     case showActions
     /// Captures the query as a task from any row.
     case captureTask
+    /// Shows the query in a large font, or goes back from it.
+    case toggleLargeType
     /// Consumes the press without an action, so that the query field never
     /// sees it.
     case swallow
 }
 
 /// Resolves the launcher keys: Up/Down or C-n/C-p move, Tab or C-z lists the
-/// actions, Esc or C-g closes, and Command-Return captures the query as a task.
+/// actions, Esc or C-g closes, Command-Return captures the query as a task, and
+/// Command-L shows the query in a large font.
 enum LauncherKeyBindings {
     /// Returns the command for a press of `key`, or nil when the query field
     /// handles the press.
@@ -33,6 +36,9 @@ enum LauncherKeyBindings {
     ) -> LauncherKeyCommand? {
         if key == .return && isCommandPressed {
             return isRepeat ? .swallow : .captureTask
+        }
+        if key == KeyEquivalent("l") && isCommandPressed {
+            return isRepeat ? .swallow : .toggleLargeType
         }
         switch (key, isControlPressed) {
         case (.downArrow, _), (KeyEquivalent("n"), true):

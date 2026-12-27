@@ -12,6 +12,7 @@ final class LauncherViewModel: ObservableObject {
             guard query != oldValue else { return }
             // Typing while a result shows starts a new search, so the list returns.
             closeResult()
+            if largeTypeText == nil { isShowingLargeType = false }
             updateCandidates()
         }
     }
@@ -20,6 +21,9 @@ final class LauncherViewModel: ObservableObject {
     /// The result panel that replaces the candidate list, or nil while the
     /// list shows.
     @Published private(set) var resultPanel: ResultPanelModel?
+
+    /// Whether the query shows in a large font in place of the candidate list.
+    @Published private(set) var isShowingLargeType = false
 
     /// The selection of the frontmost application from before the launcher
     /// opened. Later commands, such as paste back, read it.
@@ -58,6 +62,34 @@ final class LauncherViewModel: ObservableObject {
 
     var isShowingActions: Bool { actionTarget != nil }
 
+    /// Whether the candidate list or its action list shows, so that keys may
+    /// act on their rows.
+    private var isShowingRows: Bool { resultPanel == nil && !isShowingLargeType }
+
+    /// The query as the large type shows it, or nil for a blank query.
+    var largeTypeText: String? {
+        let text = query.trimmingCharacters(in: .whitespacesAndNewlines)
+        return text.isEmpty ? nil : text
+    }
+
+    /// Shows the query in a large font in place of the candidates, or brings
+    /// the candidates back with their query and highlight. Does nothing for a
+    /// blank query, or while the action list or a result panel shows.
+    func toggleLargeType() {
+        if hideLargeType() { return }
+        isShowingLargeType = isShowingRows && !isShowingActions && largeTypeText != nil
+    }
+
+    /// Goes back from the large type to the candidates.
+    ///
+    /// - Returns: Whether the large type was showing.
+    @discardableResult
+    private func hideLargeType() -> Bool {
+        guard isShowingLargeType else { return false }
+        isShowingLargeType = false
+        return true
+    }
+
     /// The highlighted action, or nil when the action list is closed or empty.
     var selectedAction: LauncherAction? {
         actions.indices.contains(selectedActionIndex) ? actions[selectedActionIndex] : nil
@@ -66,11 +98,12 @@ final class LauncherViewModel: ObservableObject {
     /// Lists the actions of the selected candidate in place of the candidates.
     ///
     /// - Returns: Whether the action list is open now. False when no candidate
-    ///   is selected, the candidate has no action, or a result panel shows.
+    ///   is selected, the candidate has no action, or something else replaces
+    ///   the list, such as a result panel.
     @discardableResult
     func showActions() -> Bool {
         if isShowingActions { return true }
-        guard resultPanel == nil, let candidate = selectedCandidate, !candidate.actions.isEmpty
+        guard isShowingRows, let candidate = selectedCandidate, !candidate.actions.isEmpty
         else { return false }
         actionTarget = candidate
         actionQuery = ""
@@ -101,7 +134,7 @@ final class LauncherViewModel: ObservableObject {
     /// Moves the highlight by `offset` rows, stopping at the first and last
     /// rows. Moves in the action list while it is open.
     func moveSelection(by offset: Int) {
-        guard resultPanel == nil else { return }
+        guard isShowingRows else { return }
         if isShowingActions {
             guard !actions.isEmpty else { return }
             selectedActionIndex = Self.clampIndex(
@@ -146,7 +179,7 @@ final class LauncherViewModel: ObservableObject {
     /// - Returns: Whether an action ran.
     @discardableResult
     func activateSelection() -> Bool {
-        guard resultPanel == nil else { return false }
+        guard isShowingRows else { return false }
         let action = isShowingActions ? selectedAction : selectedCandidate?.defaultAction
         guard let action else { return false }
         action.perform()
@@ -167,6 +200,7 @@ final class LauncherViewModel: ObservableObject {
     ) {
         resultPanel?.cancel()
         hideActions()
+        hideLargeType()
         let panel = ResultPanelModel(
             title: title,
             sourceText: sourceText,
@@ -197,14 +231,26 @@ final class LauncherViewModel: ObservableObject {
         resultPanel = nil
     }
 
+    /// Goes back to the candidates from whatever replaces them: the result
+    /// panel, the large type, or the action list.
+    ///
+    /// - Returns: Whether something replaced the candidates.
+    func returnToCandidates() -> Bool {
+        if resultPanel != nil {
+            closeResult()
+            return true
+        }
+        return hideLargeType() || hideActions()
+    }
+
     /// Runs the "Add task" row for the current query, whichever row is
-    /// highlighted. Does nothing for an empty query or while a result panel
-    /// shows.
+    /// highlighted. Does nothing for an empty query, or while a result panel
+    /// or the large type shows.
     ///
     /// - Returns: Whether a task was captured.
     @discardableResult
     func activateTaskCapture() -> Bool {
-        guard resultPanel == nil else { return false }
+        guard isShowingRows else { return false }
         let addTaskCandidate = candidates.first {
             $0.id.sourceID == AddTaskSource.addTaskSourceID
         }

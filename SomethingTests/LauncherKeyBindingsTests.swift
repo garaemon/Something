@@ -116,6 +116,22 @@ final class LauncherKeyBindingsTests: XCTestCase {
         XCTAssertEqual(command, .swallow)
     }
 
+    func test_should_toggle_large_type_once_on_command_l() {
+        let commands = [false, true].map { isRepeat in
+            LauncherKeyBindings.resolve(
+                key: KeyEquivalent("l"), isControlPressed: false, isCommandPressed: true,
+                isRepeat: isRepeat)
+        }
+
+        XCTAssertEqual(commands, [.toggleLargeType, .swallow])
+    }
+
+    func test_should_leave_plain_l_to_query_field() {
+        XCTAssertNil(
+            LauncherKeyBindings.resolve(
+                key: KeyEquivalent("l"), isControlPressed: false, isRepeat: false))
+    }
+
     func test_should_leave_plain_return_to_query_field() {
         let command = LauncherKeyBindings.resolve(
             key: .return, isControlPressed: false, isCommandPressed: false, isRepeat: false)
