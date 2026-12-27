@@ -46,8 +46,9 @@ struct OrgTaskParser {
     /// The calendar of the dates, which Org writes without a time zone.
     let calendar: Calendar
 
-    /// Returns the tasks of the file with the given text, in file order.
-    func parse(_ text: String) -> [OrgTask] {
+    /// Returns the tasks of the file at `fileURL`, whose text is `text`, in file
+    /// order.
+    func parse(_ text: String, of fileURL: URL) -> [OrgTask] {
         let lines = text.split(omittingEmptySubsequences: false, whereSeparator: \.isNewline)
         let keywords = Self.readKeywords(lines)
         return lines.indices.compactMap { index in
@@ -60,7 +61,8 @@ struct OrgTaskParser {
                 title: heading.title,
                 keyword: heading.keyword,
                 isOpen: keywords.open.contains(heading.keyword),
-                schedule: parseSchedule(planningLine)
+                schedule: parseSchedule(planningLine),
+                location: OrgTaskLocation(fileURL: fileURL, lineNumber: index + 1)
             )
         }
     }

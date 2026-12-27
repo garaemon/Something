@@ -27,6 +27,7 @@ enum LauncherSourceSlot: CaseIterable {
     case settings
     case scratch
     case capture
+    case task
     case file
     case webSearch
     case addTask
