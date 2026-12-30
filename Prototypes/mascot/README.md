@@ -26,3 +26,15 @@ node render.js
 ```
 
 `render.js` writes 60 PNG frames for each state into `frames/`.
+
+## Render the app icon
+
+`icon.html` draws the app icon, in which the robot peeks out from behind the search bar of the launcher.
+It holds two drawings: the regular one, and a simpler one for 16 and 32 pixels, where the details of the regular one would blur.
+Its robot repeats the head of `index.html`, so change both when the head changes.
+
+With the same server running, the following command writes every size and `Contents.json` into `Something/Assets.xcassets/AppIcon.appiconset`:
+
+```bash
+node render-icon.js
+```
