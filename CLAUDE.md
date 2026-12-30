@@ -146,6 +146,21 @@ Do not pass a file path around as a `String`. Pick the type by the kind of path:
 Convert a path to its type where it enters the program, such as a command-line argument or the output of git or xccov. Resolve a relative command-line path against the current directory at that point.
 Turn a path back into a `String` only at the edge, such as Markdown output, `fnmatch`, or the arguments of a process.
 
+## Pull Requests
+
+Write an overview of the design in the description of every pull request, not only the behavior that it adds or changes.
+A reader should understand the approach before opening the diff. Cover these points in a `## Design` section:
+
+- The approach: the main types or files, what each one is responsible for, and how data flows between them.
+- The reason for the approach, and the alternatives that were rejected, when there was a real choice.
+- The trade-offs and the known limits of the approach.
+
+Start the section with a [Mermaid](https://mermaid.js.org) diagram in a `mermaid` code block, which GitHub renders in the description.
+Use a flowchart for the data flow between the types, a state diagram for modes, or a sequence diagram for calls whose order matters.
+Name the nodes after the types in the code, and leave the reasons to the text.
+
+Keep the section in proportion to the change. One or two sentences without a diagram are enough for a small fix.
+
 ## Architecture
 
 ### Core Components
