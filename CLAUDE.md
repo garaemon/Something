@@ -289,6 +289,7 @@ Keep the section in proportion to the change. One or two sentences without a dia
 - **AppDelegate+LauncherScreen.swift**: Picks the target screen before the launcher takes the key focus, and moves the launcher there, keeping the size that the frame autosave restored. The active window is the frontmost window of the frontmost application in `CGWindowListCopyWindowInfo`, which needs no permission for window bounds. A screen that cannot be found falls back to `NSScreen.main`.
 - **CaptureSource.swift**: Launcher source that lists "Record Screen" (opens Screenshot.app), "Capture Area to Clipboard" (`screencapture -ic`), and "Capture Window to Clipboard" (`screencapture -iwc`) for a matching query. A `CaptureCommand` value goes to an injected closure; AppDelegate hides the launcher, waits `captureDelay`, then opens the app or runs the process.
 - **CaptureLauncher.swift**: Opens the application or runs the process of a `CaptureCommand`. **AppDelegate+Capture.swift** hides the launcher and starts it after `captureDelay` (0.3 s).
+- **Assets.xcassets/AppIcon.appiconset**: The app icon, the mascot behind the launcher's search bar. `Prototypes/mascot/render-icon.js` generates the images and `Contents.json` from `icon.html`, so edit the drawing there (see `Prototypes/mascot/README.md`), not the images.
 
 ### Key Behavioral Patterns
 
