@@ -51,6 +51,33 @@ final class OrgTaskCaptureTests: XCTestCase {
             "* TODO buy milk :something:\n:PROPERTIES:\n:CREATED:  [2026-11-17 Tue 21:04]\n:END:\n")
     }
 
+    func test_should_write_scheduled_line_with_time_under_heading() {
+        // 2026-11-18 09:00 in UTC.
+        let schedule = TaskSchedule(date: Date(timeIntervalSince1970: 1_794_992_400), hasTime: true)
+
+        let entry = OrgTaskFormat(calendar: utcCalendar).makeEntry(
+            title: "buy milk", schedule: schedule, at: captureDate)
+
+        XCTAssertEqual(
+            entry,
+            "* TODO buy milk :something:\nSCHEDULED: <2026-11-18 Wed 09:00>\n"
+                + ":PROPERTIES:\n:CREATED:  [2026-11-17 Tue 21:04]\n:END:\n")
+    }
+
+    func test_should_write_scheduled_task_without_time_into_note_of_capture_day() {
+        let fileSystem = FakeFileSystem()
+        fileSystem.files[dailyNotePath] = "#+title: 2026-11-17\n"
+        let schedule = TaskSchedule(date: Date(timeIntervalSince1970: 1_794_960_000), hasTime: false)
+
+        _ = makeCapturer(fileSystem: fileSystem).capture(
+            TaskDraft(title: "buy milk", schedule: schedule))
+
+        XCTAssertEqual(
+            fileSystem.files[dailyNotePath],
+            "#+title: 2026-11-17\n* TODO buy milk :something:\nSCHEDULED: <2026-11-18 Wed>\n"
+                + ":PROPERTIES:\n:CREATED:  [2026-11-17 Tue 21:04]\n:END:\n")
+    }
+
     func test_should_collapse_line_breaks_in_title() {
         let entry = OrgTaskFormat(calendar: utcCalendar).makeEntry(
             title: "  buy\nmilk\t now ", at: captureDate)
@@ -86,7 +113,7 @@ final class OrgTaskCaptureTests: XCTestCase {
         let fileSystem = FakeFileSystem()
         let capturer = makeCapturer(fileSystem: fileSystem)
 
-        let result = capturer.capture(title: "buy milk")
+        let result = capturer.capture(TaskDraft(title: "buy milk", schedule: nil))
 
         XCTAssertTrue(result)
         XCTAssertEqual(
@@ -100,7 +127,7 @@ final class OrgTaskCaptureTests: XCTestCase {
         fileSystem.files[dailyNotePath] = "#+title: 2026-11-17\n* first\n"
         let capturer = makeCapturer(fileSystem: fileSystem)
 
-        _ = capturer.capture(title: "buy milk")
+        _ = capturer.capture(TaskDraft(title: "buy milk", schedule: nil))
 
         XCTAssertEqual(
             fileSystem.files[dailyNotePath],
@@ -113,7 +140,7 @@ final class OrgTaskCaptureTests: XCTestCase {
         fileSystem.files[dailyNotePath] = "* first"
         let capturer = makeCapturer(fileSystem: fileSystem)
 
-        _ = capturer.capture(title: "buy milk")
+        _ = capturer.capture(TaskDraft(title: "buy milk", schedule: nil))
 
         XCTAssertTrue(fileSystem.files[dailyNotePath]!.hasPrefix("* first\n* TODO buy milk :something:\n"))
     }
@@ -123,7 +150,7 @@ final class OrgTaskCaptureTests: XCTestCase {
         fileSystem.writeError = CocoaError(.fileWriteNoPermission)
         let capturer = makeCapturer(fileSystem: fileSystem)
 
-        let result = capturer.capture(title: "buy milk")
+        let result = capturer.capture(TaskDraft(title: "buy milk", schedule: nil))
 
         XCTAssertFalse(result)
     }
@@ -134,7 +161,7 @@ final class OrgTaskCaptureTests: XCTestCase {
         fileSystem.files[dailyNotePath] = "precious"
         let capturer = makeCapturer(fileSystem: fileSystem)
 
-        let result = capturer.capture(title: "buy milk")
+        let result = capturer.capture(TaskDraft(title: "buy milk", schedule: nil))
 
         XCTAssertFalse(result)
         XCTAssertEqual(fileSystem.files[dailyNotePath], "precious")
@@ -162,7 +189,7 @@ final class OrgTaskCaptureTests: XCTestCase {
         let fileSystem = FakeFileSystem()
         let capturer = makeCapturer(fileSystem: fileSystem)
 
-        let result = capturer.capture(title: "  \n ")
+        let result = capturer.capture(TaskDraft(title: "  \n ", schedule: nil))
 
         XCTAssertFalse(result)
         XCTAssertTrue(fileSystem.files.isEmpty)

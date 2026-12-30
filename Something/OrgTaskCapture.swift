@@ -20,12 +20,19 @@ struct OrgTaskFormat {
     static let captureTag = "something"
 
     /// The top-level heading of a captured task, in the shape of the other
-    /// entries of a daily note. The title is one line.
-    func makeEntry(title: String, at date: Date) -> String {
+    /// entries of a daily note. The title is one line. A schedule adds the
+    /// `SCHEDULED` line, which Org expects right under the heading.
+    func makeEntry(title: String, schedule: TaskSchedule? = nil, at date: Date) -> String {
         let oneLineTitle = title.split(whereSeparator: \.isWhitespace).joined(separator: " ")
         let createdTimestamp = format(date, pattern: "yyyy-MM-dd EEE HH:mm")
         return "* TODO \(oneLineTitle) :\(Self.captureTag):\n"
+            + (schedule.map(makeScheduledLine) ?? "")
             + ":PROPERTIES:\n:CREATED:  [\(createdTimestamp)]\n:END:\n"
+    }
+
+    private func makeScheduledLine(_ schedule: TaskSchedule) -> String {
+        let pattern = schedule.hasTime ? "yyyy-MM-dd EEE HH:mm" : "yyyy-MM-dd EEE"
+        return "SCHEDULED: <\(format(schedule.date, pattern: pattern))>\n"
     }
 
     /// `<org directory>/org-roam/daily/YYYY-MM-DD.org` of the day of `date`.
@@ -74,17 +81,22 @@ struct OrgTaskCapturer {
     let makeNoteID: () -> String
     let fileSystem: OrgFileSystem
 
-    /// Appends `title` as a TODO heading to the daily note of the capture day,
-    /// and creates the note when it is missing. Returns false for a blank
-    /// title or an unreadable or unwritable note.
-    func capture(title: String) -> Bool {
-        guard !title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
+    /// Appends `task` as a TODO heading to the daily note of the capture day,
+    /// whatever day the task is scheduled for, and creates the note when it is
+    /// missing. Returns false for a blank title or an unreadable or unwritable
+    /// note.
+    func capture(_ task: TaskDraft) -> Bool {
+        guard !task.title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
             return false
         }
         let format = OrgTaskFormat(calendar: calendar)
         let captureDate = now()
         return appendEntry(
-            entry: format.makeEntry(title: title, at: captureDate),
+            entry: format.makeEntry(
+                title: task.title,
+                schedule: task.schedule,
+                at: captureDate
+            ),
             newNoteHeader: format.makeNewNoteHeader(noteID: makeNoteID(), at: captureDate),
             to: format.makeDailyNoteURL(orgDirectory: orgDirectory, at: captureDate)
         )

@@ -55,7 +55,7 @@ extension AppDelegate {
                 openURL: { NSWorkspace.shared.open($0) }
             )
         case .addTask:
-            return AddTaskSource(captureTask: { [weak self] in self?.captureTask(titled: $0) })
+            return AddTaskSource(captureTask: { [weak self] in self?.captureTask($0) })
         }
     }
 
