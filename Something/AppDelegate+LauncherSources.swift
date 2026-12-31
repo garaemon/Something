@@ -47,6 +47,8 @@ extension AppDelegate {
             return ScratchSource(openScratch: { [weak self] in self?.openScratch() })
         case .capture:
             return CaptureSource(startCapture: { [weak self] in self?.startCapture($0) })
+        case .checkIn:
+            return CheckInSource(startCheckIn: { [weak self] in self?.startCheckIn() })
         case .task:
             return makeTaskSource(taskReminderMonitor?.lastScan ?? .empty)
         case .file:

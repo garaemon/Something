@@ -41,6 +41,8 @@ class AppDelegate: NSObject, NSApplicationDelegate {
     var windowController: SomethingWindowController?
     // The mascot stands on or beside the launcher in a window of its own.
     private(set) var mascotPanel: MascotPanel?
+    // Shows the mascot with a question at a screen corner, without the launcher.
+    let checkInPresenter = CheckInPresenter()
     // Tests replace the catalog to avoid scanning the real application folders.
     var applicationCatalog = ApplicationCatalog.makeDefault()
     var windowCatalog = WindowCatalog.makeDefault()
@@ -117,11 +119,7 @@ class AppDelegate: NSObject, NSApplicationDelegate {
         repositoryLoader.refresh()
         fileLoader.refresh()
         startExchangeRateLoader(.makeDefault())
-        startTaskReminders(
-            center: .makeLive(),
-            catalog: .makeDefault(),
-            checkEmacsServer: EmacsClient.isServerRunning
-        )
+        startLiveTaskReminders()
         // Parsed off the main thread, so that the first launcher open does not wait.
         DispatchQueue.global(qos: .utility).async { _ = EmojiIndex.bundled }
         startObservingSettings()

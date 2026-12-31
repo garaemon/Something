@@ -44,6 +44,13 @@ final class OrgTaskChangeTests: XCTestCase {
         XCTAssertFalse(expression.contains("org-todo 'done"))
     }
 
+    func test_should_cancel_with_keyword_of_file() {
+        let expression = makeExpression(.cancel)
+
+        XCTAssertTrue(expression.contains(#"(string-prefix-p "CANCEL" word)"#))
+        XCTAssertTrue(expression.contains("org-done-keywords"))
+    }
+
     func test_should_balance_parentheses() {
         for change in OrgTaskChange.allCases {
             // The regular expression of the time holds the same number of both.
