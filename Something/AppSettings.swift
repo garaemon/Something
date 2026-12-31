@@ -5,7 +5,7 @@ import HotKey
 /// User preferences, saved to `UserDefaults` on every change.
 @MainActor
 final class AppSettings: ObservableObject {
-    static let defaultHotKeyCombo = KeyCombo(key: .x, modifiers: [.command, .shift])
+    static let defaultHotKeyCombo = KeyCombo(key: .space, modifiers: [.option])
     /// `~/ghq`, the default root of ghq.
     static let defaultRepositoryRootPath = FileManager.default.homeDirectoryForCurrentUser
         .appendingPathComponent("ghq").path

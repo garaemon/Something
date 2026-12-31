@@ -13,19 +13,19 @@ final class AppSettingsTests: XCTestCase {
         return userDefaults
     }
 
-    func test_should_use_command_shift_x_when_nothing_is_saved() {
+    func test_should_use_option_space_when_nothing_is_saved() {
         let settings = AppSettings(userDefaults: makeUserDefaults())
 
         XCTAssertEqual(
             settings.hotKeyBindings.map(\.keyCombo),
-            [KeyCombo(key: .x, modifiers: [.command, .shift])]
+            [KeyCombo(key: .space, modifiers: [.option])]
         )
         XCTAssertEqual(settings.hotKeyBindings.map(\.command), [.openLauncher])
     }
 
     func test_should_restore_saved_hot_key() {
         let userDefaults = makeUserDefaults()
-        let savedCombo = KeyCombo(key: .space, modifiers: [.option])
+        let savedCombo = KeyCombo(key: .x, modifiers: [.command, .shift])
         AppSettings(userDefaults: userDefaults).hotKeyBindings = [
             HotKeyBinding(keyCombo: savedCombo, command: .openScratch)
         ]
@@ -38,7 +38,7 @@ final class AppSettingsTests: XCTestCase {
 
     func test_should_migrate_legacy_single_hot_key_to_open_launcher_binding() {
         let userDefaults = makeUserDefaults()
-        let legacyCombo = KeyCombo(key: .space, modifiers: [.option])
+        let legacyCombo = KeyCombo(key: .x, modifiers: [.command, .shift])
         userDefaults.set(legacyCombo.dictionary, forKey: "hotKey")
 
         let settings = AppSettings(userDefaults: userDefaults)
@@ -49,7 +49,7 @@ final class AppSettingsTests: XCTestCase {
 
     func test_should_prefer_saved_bindings_over_legacy_hot_key() {
         let userDefaults = makeUserDefaults()
-        userDefaults.set(KeyCombo(key: .space, modifiers: [.option]).dictionary, forKey: "hotKey")
+        userDefaults.set(KeyCombo(key: .x, modifiers: [.command, .shift]).dictionary, forKey: "hotKey")
         let savedCombo = KeyCombo(key: .j, modifiers: [.command, .option])
         AppSettings(userDefaults: userDefaults).hotKeyBindings = [
             HotKeyBinding(keyCombo: savedCombo, command: .openSettings)
