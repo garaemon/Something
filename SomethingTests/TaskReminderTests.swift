@@ -49,7 +49,7 @@ final class TaskReminderTests: XCTestCase {
         OrgTask(
             title: title, keyword: isOpen ? "TODO" : "DONE", isOpen: isOpen,
             schedule: TaskSchedule(date: now.addingTimeInterval(seconds), hasTime: hasTime),
-            location: Self.location)
+            location: Self.location, headingLine: "")
     }
 
     private func makeReminder(_ title: String, after seconds: TimeInterval = 60) -> TaskReminder {
@@ -65,7 +65,7 @@ final class TaskReminderTests: XCTestCase {
                 makeTask("past", after: -60),
                 makeTask("day only", after: 60, hasTime: false),
                 makeTask("done", after: 60, isOpen: false),
-                OrgTask(title: "undated", keyword: "TODO", isOpen: true, schedule: nil, location: Self.location),
+                OrgTask(title: "undated", keyword: "TODO", isOpen: true, schedule: nil, location: Self.location, headingLine: ""),
             ],
             now: now)
 
@@ -174,10 +174,11 @@ final class TaskReminderTests: XCTestCase {
                     OrgTask(
                         title: "\(directory.path) \(title.value)", keyword: "TODO", isOpen: true,
                         schedule: TaskSchedule(date: now.addingTimeInterval(60), hasTime: true),
-                        location: location)
+                        location: location, headingLine: "")
                 ]
             }),
             scheduler: TaskReminderScheduler(center: center.makeCenter()),
+            checkEmacsServer: { false },
             readOrgDirectoryPath: { "/org" },
             now: { [now] in now })
 
@@ -202,9 +203,25 @@ final class TaskReminderTests: XCTestCase {
             catalog: OrgTaskCatalog(loadTasks: { directory in
                 if directory.path == "/my/org" { scanned.fulfill() }
                 return []
-            }))
+            }),
+            checkEmacsServer: { true })
 
         wait(for: [scanned], timeout: 5)
+        runMainLoop(until: {
+            appDelegate.taskReminderMonitor?.lastScan.isEmacsServerRunning == true
+        })
+    }
+
+    func test_should_offer_changes_only_with_emacs_server() {
+        let appDelegate = AppDelegate()
+        let task = makeTask("milk", after: 60)
+
+        let actionCounts = [true, false].map { isRunning in
+            appDelegate.makeTaskSource(OrgTaskScan(tasks: [task], isEmacsServerRunning: isRunning))
+                .makeCandidates(matching: "milk").first?.actions.count
+        }
+
+        XCTAssertEqual(actionCounts, [3, 1])
     }
 }
 

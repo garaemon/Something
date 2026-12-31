@@ -117,7 +117,11 @@ class AppDelegate: NSObject, NSApplicationDelegate {
         repositoryLoader.refresh()
         fileLoader.refresh()
         startExchangeRateLoader(.makeDefault())
-        startTaskReminders(center: .makeLive(), catalog: .makeDefault())
+        startTaskReminders(
+            center: .makeLive(),
+            catalog: .makeDefault(),
+            checkEmacsServer: EmacsClient.isServerRunning
+        )
         // Parsed off the main thread, so that the first launcher open does not wait.
         DispatchQueue.global(qos: .utility).async { _ = EmojiIndex.bundled }
         startObservingSettings()

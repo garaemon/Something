@@ -4,25 +4,42 @@ import Foundation
 extension AppDelegate {
     /// Keeps the reminders in step with the org directory of the settings, and
     /// scans it from now on.
-    func startTaskReminders(center: ReminderNotificationCenter, catalog: OrgTaskCatalog) {
+    func startTaskReminders(
+        center: ReminderNotificationCenter,
+        catalog: OrgTaskCatalog,
+        checkEmacsServer: @escaping () -> Bool
+    ) {
         let monitor = TaskReminderMonitor(
             catalog: catalog,
             scheduler: TaskReminderScheduler(center: center),
+            checkEmacsServer: checkEmacsServer,
             readOrgDirectoryPath: { [weak self] in self?.settings.orgDirectoryPath ?? "" }
         )
-        monitor.onTasksLoaded = { [weak self] tasks in
-            self?.launcherViewModel?.replaceSource(Self.makeTaskSource(tasks))
+        monitor.onScanned = { [weak self] scan in
+            guard let self else { return }
+            launcherViewModel?.replaceSource(makeTaskSource(scan))
         }
         taskReminderMonitor = monitor
         monitor.start()
     }
 
-    static func makeTaskSource(_ tasks: [OrgTask]) -> TaskSource {
+    func makeTaskSource(_ scan: OrgTaskScan) -> TaskSource {
         TaskSource(
-            tasks: tasks,
+            tasks: scan.tasks,
             now: Date(),
             calendar: .current,
-            openTask: { OrgTaskOpener.openTask(at: $0.location) }
+            openTask: { OrgTaskOpener.openTask(at: $0.location) },
+            changeTask: scan.isEmacsServerRunning
+                ? { [weak self] change, task in self?.changeTask(change, task) } : nil
+        )
+    }
+
+    // The next scan updates the reminders, which follow the tasks.
+    private func changeTask(_ change: OrgTaskChange, _ task: OrgTask) {
+        OrgTaskChanger.apply(
+            change,
+            to: task,
+            onSaved: { [weak self] in self?.taskReminderMonitor?.refreshAfterChange() }
         )
     }
 }

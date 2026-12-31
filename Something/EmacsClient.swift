@@ -25,6 +25,12 @@ enum EmacsClient {
         ["--no-wait", "+\(location.lineNumber)", location.fileURL.path]
     }
 
+    /// The arguments that evaluate `expression` in Emacs and print its value,
+    /// without a frame.
+    static func makeEvaluateArguments(for expression: String) -> [String] {
+        ["--eval", expression]
+    }
+
     /// `environment` without the variable that makes `emacsclient` start another
     /// editor, or a second Emacs, when no server answers.
     static func makeEnvironment(from environment: [String: String]) -> [String: String] {

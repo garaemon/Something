@@ -2,7 +2,8 @@ import Foundation
 
 /// Lists the open tasks of the org directory for a non-empty query, narrowed
 /// by their titles, and opens the picked one in Emacs. The first word `todo`
-/// lists every task, narrowed by the words after it.
+/// lists every task, narrowed by the words after it. The other actions of a row
+/// change the task.
 struct TaskSource: CandidateSource {
     static let taskSourceID = CandidateSourceID("tasks")
     static let keyword = "todo"
@@ -19,13 +20,16 @@ struct TaskSource: CandidateSource {
     private let entries: [Entry]
 
     /// Creates a source of the open tasks among `tasks`. The labels of their
-    /// dates, such as `today 09:00`, are relative to `now`.
+    /// dates, such as `today 09:00`, are relative to `now`. Without a
+    /// `changeTask`, a row offers only the open action.
     init(
         tasks: [OrgTask],
         now: Date,
         calendar: Calendar,
-        openTask: @escaping (OrgTask) -> Void
+        openTask: @escaping (OrgTask) -> Void,
+        changeTask: ((OrgTaskChange, OrgTask) -> Void)?
     ) {
+        let changes = changeTask == nil ? [] : OrgTaskChange.allCases
         entries = Self.sortByDate(tasks.filter(\.isOpen)).map { task in
             Entry(
                 key: SearchKey(task.title),
@@ -35,6 +39,12 @@ struct TaskSource: CandidateSource {
                     icon: .systemSymbol("circle"),
                     kind: .task,
                     actions: [LauncherAction(title: "Open in Emacs", perform: { openTask(task) })]
+                        + changes.map { change in
+                            LauncherAction(
+                                title: change.actionTitle,
+                                perform: { changeTask?(change, task) }
+                            )
+                        }
                 )
             )
         }

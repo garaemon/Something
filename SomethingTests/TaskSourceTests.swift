@@ -7,6 +7,7 @@ final class TaskSourceTests: XCTestCase {
     // 2026-11-18 00:00 in UTC, a Wednesday.
     private let now = Date(timeIntervalSince1970: 1_794_960_000)
     private var openedTitles: [String] = []
+    private var changes: [String] = []
 
     private func makeTask(
         _ title: String, line: Int, dayOffset: Double? = nil, isOpen: Bool = true
@@ -17,7 +18,8 @@ final class TaskSourceTests: XCTestCase {
                 TaskSchedule(date: now.addingTimeInterval($0 * 86400), hasTime: false)
             },
             location: OrgTaskLocation(
-                fileURL: URL(fileURLWithPath: "/org/a.org"), lineNumber: line))
+                fileURL: URL(fileURLWithPath: "/org/a.org"), lineNumber: line),
+            headingLine: "* TODO \(title)")
     }
 
     private func makeSource(_ tasks: [OrgTask]) -> TaskSource {
@@ -25,7 +27,8 @@ final class TaskSourceTests: XCTestCase {
         calendar.timeZone = TimeZone(identifier: "UTC")!
         return TaskSource(
             tasks: tasks, now: now, calendar: calendar,
-            openTask: { self.openedTitles.append($0.title) })
+            openTask: { self.openedTitles.append($0.title) },
+            changeTask: { self.changes.append("\($0) \($1.title)") })
     }
 
     private var sampleTasks: [OrgTask] {
@@ -76,6 +79,16 @@ final class TaskSourceTests: XCTestCase {
         XCTAssertEqual(openedTitles, ["call bob"])
     }
 
+    func test_should_change_task_on_other_actions() {
+        let actions = makeSource(sampleTasks).makeCandidates(matching: "bob").first?.actions ?? []
+
+        XCTAssertEqual(
+            actions.map(\.title), ["Open in Emacs", "Mark as Done", "Move to Tomorrow"])
+        actions.dropFirst().forEach { $0.perform() }
+        XCTAssertEqual(changes, ["markDone call bob", "moveToTomorrow call bob"])
+        XCTAssertTrue(openedTitles.isEmpty)
+    }
+
     func test_should_build_emacsclient_command() {
         let location = OrgTaskLocation(
             fileURL: URL(fileURLWithPath: "/org/my notes.org"), lineNumber: 12)
@@ -86,6 +99,7 @@ final class TaskSourceTests: XCTestCase {
         XCTAssertEqual(executable?.path, "/found/emacsclient")
         XCTAssertEqual(
             EmacsClient.makeOpenArguments(for: location), ["--no-wait", "+12", "/org/my notes.org"])
+        XCTAssertEqual(EmacsClient.makeEvaluateArguments(for: "(+ 1 2)"), ["--eval", "(+ 1 2)"])
         XCTAssertEqual(
             EmacsClient.makeEnvironment(from: ["ALTERNATE_EDITOR": "", "HOME": "/me"]),
             ["HOME": "/me"])

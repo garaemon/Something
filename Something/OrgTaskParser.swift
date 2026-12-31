@@ -62,7 +62,8 @@ struct OrgTaskParser {
                 keyword: heading.keyword,
                 isOpen: keywords.open.contains(heading.keyword),
                 schedule: parseSchedule(planningLine),
-                location: OrgTaskLocation(fileURL: fileURL, lineNumber: index + 1)
+                location: OrgTaskLocation(fileURL: fileURL, lineNumber: index + 1),
+                headingLine: String(lines[index])
             )
         }
     }
