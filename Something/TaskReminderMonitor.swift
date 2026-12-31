@@ -43,12 +43,11 @@ final class TaskReminderMonitor {
             makeLoadFunction: {
                 { path in
                     let orgDirectory = URL(fileURLWithPath: path, isDirectory: true)
-                    return [
-                        OrgTaskScan(
-                            tasks: catalog.loadTasks(orgDirectory),
-                            isEmacsServerRunning: checkEmacsServer()
-                        )
-                    ]
+                    let scan = OrgTaskScan(
+                        tasks: catalog.loadTasks(orgDirectory),
+                        isEmacsServerRunning: checkEmacsServer()
+                    )
+                    return [scan]
                 }
             }
         )

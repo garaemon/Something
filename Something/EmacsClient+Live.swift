@@ -35,7 +35,7 @@ extension EmacsClient {
         }
         let output = outputPipe.fileHandleForReading.readDataToEndOfFile()
         process.waitUntilExit()
-        return (process.terminationStatus, String(decoding: output, as: UTF8.self))
+        return (process.terminationStatus, String(bytes: output, encoding: .utf8) ?? "")
     }
 
     /// Whether an Emacs server answers right now. Blocks for up to 2 seconds.
