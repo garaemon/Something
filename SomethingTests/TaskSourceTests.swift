@@ -83,9 +83,9 @@ final class TaskSourceTests: XCTestCase {
         let actions = makeSource(sampleTasks).makeCandidates(matching: "bob").first?.actions ?? []
 
         XCTAssertEqual(
-            actions.map(\.title), ["Open in Emacs", "Mark as Done", "Move to Tomorrow"])
+            actions.map(\.title), ["Open in Emacs", "Mark as Done", "Move to Tomorrow", "Mark as Cancelled"])
         actions.dropFirst().forEach { $0.perform() }
-        XCTAssertEqual(changes, ["markDone call bob", "moveToTomorrow call bob"])
+        XCTAssertEqual(changes, ["markDone call bob", "moveToTomorrow call bob", "cancel call bob"])
         XCTAssertTrue(openedTitles.isEmpty)
     }
 

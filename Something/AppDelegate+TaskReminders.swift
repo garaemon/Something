@@ -2,6 +2,15 @@ import Foundation
 
 // The Org tasks: their rows in the launcher and their notifications.
 extension AppDelegate {
+    /// Starts the reminders of the real org files and the real notifications.
+    func startLiveTaskReminders() {
+        startTaskReminders(
+            center: .makeLive(),
+            catalog: .makeDefault(),
+            checkEmacsServer: EmacsClient.isServerRunning
+        )
+    }
+
     /// Keeps the reminders in step with the org directory of the settings, and
     /// scans it from now on.
     func startTaskReminders(
@@ -35,7 +44,7 @@ extension AppDelegate {
     }
 
     // The next scan updates the reminders, which follow the tasks.
-    private func changeTask(_ change: OrgTaskChange, _ task: OrgTask) {
+    func changeTask(_ change: OrgTaskChange, _ task: OrgTask) {
         OrgTaskChanger.apply(
             change,
             to: task,

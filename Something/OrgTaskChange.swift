@@ -5,12 +5,14 @@ import Foundation
 enum OrgTaskChange: CaseIterable {
     case markDone
     case moveToTomorrow
+    case cancel
 
     /// The title of the action in the launcher.
     var actionTitle: String {
         switch self {
         case .markDone: "Mark as Done"
         case .moveToTomorrow: "Move to Tomorrow"
+        case .cancel: "Mark as Cancelled"
         }
     }
 
@@ -29,13 +31,16 @@ enum OrgTaskChange: CaseIterable {
     private func makeForm(now: Date, calendar: Calendar) -> String {
         switch self {
         case .markDone:
-            // Org only shows a message when an open subtask blocks the change.
-            return """
-                (let ((something--tick (buffer-chars-modified-tick)))
-                  (org-todo 'done)
-                  (when (= something--tick (buffer-chars-modified-tick))
-                    (error "Org blocked the change, for example for an open subtask")))
-                """
+            return Self.makeTodoForm(state: "'done")
+        case .cancel:
+            // The spelling differs, such as CANCELED, and a file may lack it.
+            return Self.makeTodoForm(
+                state: """
+                    (or (seq-find (lambda (word) (string-prefix-p "CANCEL" word))
+                                  org-done-keywords)
+                        (error "The file has no CANCELLED keyword"))
+                    """
+            )
         case .moveToTomorrow:
             let tomorrow = calendar.date(byAdding: .day, value: 1, to: now) ?? now
             let day = calendar.dateComponents([.year, .month, .day], from: tomorrow)
@@ -53,6 +58,16 @@ enum OrgTaskChange: CaseIterable {
                       (match-string 0 something--old)))))
                 """
         }
+    }
+
+    // Org only shows a message when an open subtask blocks the change.
+    private static func makeTodoForm(state: String) -> String {
+        """
+        (let ((something--tick (buffer-chars-modified-tick)))
+          (org-todo \(state))
+          (when (= something--tick (buffer-chars-modified-tick))
+            (error "Org blocked the change, for example for an open subtask")))
+        """
     }
 
     private static let timePattern =

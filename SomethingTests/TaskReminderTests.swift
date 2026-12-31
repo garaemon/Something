@@ -221,7 +221,7 @@ final class TaskReminderTests: XCTestCase {
                 .makeCandidates(matching: "milk").first?.actions.count
         }
 
-        XCTAssertEqual(actionCounts, [3, 1])
+        XCTAssertEqual(actionCounts, [4, 1])
     }
 }
 
