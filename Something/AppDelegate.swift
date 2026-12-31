@@ -88,6 +88,9 @@ class AppDelegate: NSObject, NSApplicationDelegate {
     // Nil until applicationDidFinishLaunching, so that a test that opens the
     // launcher never downloads the rates or reads the user's cached rates.
     var exchangeRateLoader: ExchangeRateLoader?
+    // Nil until applicationDidFinishLaunching, so that a test never reads the
+    // user's org files or asks for the notification permission.
+    var taskReminderMonitor: TaskReminderMonitor?
     private(set) var launcherViewModel: LauncherViewModel?
     // A serial queue delivers scans in the order they started, so a slow
     // older scan never overwrites a newer result.
@@ -114,6 +117,7 @@ class AppDelegate: NSObject, NSApplicationDelegate {
         repositoryLoader.refresh()
         fileLoader.refresh()
         startExchangeRateLoader(.makeDefault())
+        startTaskReminders(center: .makeLive(), catalog: .makeDefault())
         // Parsed off the main thread, so that the first launcher open does not wait.
         DispatchQueue.global(qos: .utility).async { _ = EmojiIndex.bundled }
         startObservingSettings()
@@ -223,6 +227,7 @@ class AppDelegate: NSObject, NSApplicationDelegate {
         repositoryLoader.refresh()
         fileLoader.refresh()
         exchangeRateLoader?.refresh()
+        taskReminderMonitor?.refresh()
 
         self.window = newWindow  // Store reference to the new window
         self.windowController = newWindowController  // Store strong reference to the controller
