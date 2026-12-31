@@ -1,0 +1,144 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<style>html,body{margin:0;background:transparent}#icon{width:1024px;height:1024px}</style>
+<script type="importmap">
+{"imports":{"three":"/node_modules/three/build/three.module.js","three/addons/":"/node_modules/three/examples/jsm/"}}
+</script>
+</head>
+<body>
+<div id="icon"></div>
+<script type="module">
+// The app icon: the mascot peeks out from behind the search bar of the launcher.
+// The robot repeats the shapes and colors of index.html. Only its head shows.
+import * as THREE from 'three';
+import { OutlineEffect } from 'three/addons/effects/OutlineEffect.js';
+import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
+
+const SIZE = 1024, SUPERSAMPLE = 2;
+const HEAD = '#FF9A4D', CREAM = '#F4EDE0', INK = '#2B2A33', GLOW = '#FFE66D';
+
+// `art` holds what differs between the two drawings. The small one, for 16 and 32 px,
+// drops the magnifier and the query, faces the front, and thickens what is left.
+const ART = {
+  regular: {
+    yaw: -0.3, tilt: 0.06, camera: [0, 2.0, 6.6], lookAt: [0, 0.95, 0], outline: 0.007,
+    stroke: 26, offsetY: 100,
+    bar: { x: 166, y: 606, width: 692, height: 164, radius: 50 }, detailed: true,
+  },
+  small: {
+    yaw: 0, tilt: 0, camera: [0, 1.5, 6.0], lookAt: [0, 0.95, 0], outline: 0.012,
+    stroke: 46, offsetY: 90,
+    bar: { x: 150, y: 634, width: 724, height: 176, radius: 60 }, detailed: false,
+  },
+};
+
+const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true });
+renderer.setPixelRatio(1);
+renderer.setSize(SIZE * SUPERSAMPLE, SIZE * SUPERSAMPLE);
+renderer.setClearColor(0x000000, 0);
+
+const gradient = new THREE.DataTexture(new Uint8Array([150, 215, 255]), 3, 1, THREE.RedFormat);
+gradient.minFilter = gradient.magFilter = THREE.NearestFilter;
+gradient.needsUpdate = true;
+const toon = (color) => new THREE.MeshToonMaterial({ color, gradientMap: gradient });
+
+// Drawn as strokes instead of text, so that the icon does not depend on installed fonts.
+const makePromptTexture = (strokeWidth) => {
+  const canvas = document.createElement('canvas');
+  canvas.width = 720; canvas.height = 400;
+  const context = canvas.getContext('2d');
+  context.strokeStyle = GLOW;
+  context.lineWidth = strokeWidth * 1.6;
+  context.lineCap = context.lineJoin = 'round';
+  context.beginPath();
+  context.moveTo(230, 110); context.lineTo(330, 200); context.lineTo(230, 290);
+  context.moveTo(400, 290); context.lineTo(510, 290);
+  context.stroke();
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.colorSpace = THREE.SRGBColorSpace;
+  texture.anisotropy = 8;
+  return texture;
+};
+
+const renderRobot = (art) => {
+  const effect = new OutlineEffect(renderer, { defaultThickness: art.outline, defaultColor: [0.16, 0.13, 0.12] });
+  const scene = new THREE.Scene();
+  scene.add(new THREE.HemisphereLight(0xffffff, 0xb0a8a0, 1.3));
+  const sun = new THREE.DirectionalLight(0xffffff, 2.4);
+  sun.position.set(-3, 5, 4);
+  scene.add(sun);
+  const camera = new THREE.PerspectiveCamera(24, 1, 0.1, 50);
+  camera.position.set(...art.camera);
+  camera.lookAt(...art.lookAt);
+
+  const root = new THREE.Group();
+  root.rotation.y = art.yaw;
+  scene.add(root);
+  const head = new THREE.Group();
+  head.position.y = 0.94;
+  head.rotation.z = art.tilt;
+  root.add(head);
+  const add = (geometry, material, x, y, z) => {
+    const mesh = new THREE.Mesh(geometry, material);
+    mesh.position.set(x, y, z);
+    head.add(mesh);
+    return mesh;
+  };
+  add(new RoundedBoxGeometry(1.4, 1, 1, 6, 0.1), toon(HEAD), 0, 0.48, 0);
+  for (const x of [-0.74, 0.74]) {
+    add(new THREE.CylinderGeometry(0.13, 0.13, 0.1, 48), toon(CREAM), x, 0.51, 0).rotation.z = Math.PI / 2;
+  }
+  add(new RoundedBoxGeometry(1, 0.62, 0.06, 6, 0.029), toon(INK), 0, 0.5, 0.5);
+  const prompt = new THREE.MeshBasicMaterial({ map: makePromptTexture(art.stroke), transparent: true });
+  prompt.userData.outlineParameters = { visible: false };
+  add(new THREE.PlaneGeometry(0.9, 0.5), prompt, 0, 0.5, 0.534);
+
+  renderer.clear();
+  effect.render(scene, camera);
+  return renderer.domElement.toDataURL('image/png');
+};
+
+// Apple's macOS icon grid: an 824 pt rounded square centered in 1024 pt.
+const TILE = '<rect x="100" y="100" width="824" height="824" rx="186"';
+
+const makeSVG = (art, robotURL) => {
+  const { bar } = art;
+  const details = `
+    <g fill="none" stroke="#8A8F98" stroke-width="16" stroke-linecap="round">
+      <circle cx="252" cy="680" r="30"/><path d="M274 702L300 728"/>
+    </g>
+    <rect x="330" y="650" width="14" height="76" rx="7" fill="${HEAD}"/>
+    <rect x="372" y="672" width="250" height="32" rx="16" fill="#D5DAE0"/>`;
+  const cursor = `<rect x="${bar.x + 70}" y="${bar.y + 40}" width="52" height="${bar.height - 80}" rx="20" fill="${HEAD}"/>`;
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${SIZE} ${SIZE}" width="${SIZE}" height="${SIZE}">
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#BFE6F5"/><stop offset="1" stop-color="#5DB3D9"/></linearGradient>
+    <linearGradient id="rim" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFF" stop-opacity=".55"/><stop offset=".4" stop-color="#FFF" stop-opacity="0"/><stop offset="1" stop-opacity=".12"/></linearGradient>
+    <filter id="tileShadow" x="-20%" y="-20%" width="140%" height="140%"><feDropShadow dx="0" dy="12" stdDeviation="14" flood-opacity=".28"/></filter>
+    <filter id="barShadow" x="-30%" y="-30%" width="160%" height="160%"><feDropShadow dx="0" dy="14" stdDeviation="16" flood-color="#40200A" flood-opacity=".32"/></filter>
+    <clipPath id="tile">${TILE}/></clipPath>
+    <clipPath id="aboveBar"><rect width="${SIZE}" height="${bar.y + bar.height / 2}"/></clipPath>
+  </defs>
+  ${TILE} fill="#5DB3D9" filter="url(#tileShadow)"/>
+  ${TILE} fill="url(#sky)"/>
+  <g clip-path="url(#tile)">
+    <g clip-path="url(#aboveBar)"><image href="${robotURL}" y="${art.offsetY}" width="${SIZE}" height="${SIZE}"/></g>
+    <rect x="${bar.x}" y="${bar.y}" width="${bar.width}" height="${bar.height}" rx="${bar.radius}" fill="#FFF" filter="url(#barShadow)"/>
+    ${art.detailed ? details : cursor}
+  </g>
+  <rect x="102" y="102" width="820" height="820" rx="184" fill="none" stroke="url(#rim)" stroke-width="4"/>
+</svg>`;
+};
+
+window.drawIcon = async (name) => {
+  document.getElementById('icon').innerHTML = makeSVG(ART[name], renderRobot(ART[name]));
+  const image = new Image();
+  image.src = document.querySelector('image').getAttribute('href');
+  await image.decode();
+};
+window.ready = true;
+</script>
+</body>
+</html>

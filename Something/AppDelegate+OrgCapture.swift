@@ -7,17 +7,20 @@ extension AppDelegate {
         qos: .userInitiated
     )
 
-    /// Captures `title` as a task into the daily note of the org directory.
+    /// Captures `task` into the daily note of the org directory.
     /// The capture reads and writes the note off the main thread, so that the
     /// launcher closes at once.
-    func captureTask(titled title: String) {
+    func captureTask(_ task: TaskDraft) {
         let capturer = OrgTaskCapturer.makeLive(
             orgDirectory: URL(fileURLWithPath: settings.orgDirectoryPath, isDirectory: true)
         )
-        Self.orgCaptureQueue.async {
-            let didCapture = capturer.capture(title: title)
-            if !didCapture {
-                NSLog("Something: could not capture the task \"%@\"", title)
+        Self.orgCaptureQueue.async { [weak self] in
+            let didCapture = capturer.capture(task)
+            if didCapture {
+                // The task may be due before the next regular scan.
+                DispatchQueue.main.async { self?.taskReminderMonitor?.refreshAfterChange() }
+            } else {
+                NSLog("Something: could not capture the task \"%@\"", task.title)
                 // The launcher is already closed, so a beep is the only signal.
                 DispatchQueue.main.async { NSSound.beep() }
             }

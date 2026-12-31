@@ -116,7 +116,7 @@ final class LauncherViewModelResultTests: XCTestCase {
     func test_should_not_capture_a_task_while_a_result_is_shown() {
         var capturedTitles: [String] = []
         let viewModel = LauncherViewModel(sources: [
-            AddTaskSource(captureTask: { capturedTitles.append($0) })
+            AddTaskSource(captureTask: { capturedTitles.append($0.title) })
         ])
         viewModel.query = "buy milk"
         viewModel.showResult(title: "T", stream: makeIdleStream(), actions: [])

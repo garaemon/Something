@@ -47,6 +47,8 @@ extension AppDelegate {
             return ScratchSource(openScratch: { [weak self] in self?.openScratch() })
         case .capture:
             return CaptureSource(startCapture: { [weak self] in self?.startCapture($0) })
+        case .task:
+            return Self.makeTaskSource(taskReminderMonitor?.tasks ?? [])
         case .file:
             return Self.makeFileSource(fileLoader.cachedItems)
         case .webSearch:
@@ -55,7 +57,7 @@ extension AppDelegate {
                 openURL: { NSWorkspace.shared.open($0) }
             )
         case .addTask:
-            return AddTaskSource(captureTask: { [weak self] in self?.captureTask(titled: $0) })
+            return AddTaskSource(captureTask: { [weak self] in self?.captureTask($0) })
         }
     }
 
