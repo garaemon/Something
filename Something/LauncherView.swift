@@ -6,7 +6,8 @@ import UniformTypeIdentifiers
 /// git repositories under a query field, and narrows the list on each
 /// keystroke, in the style of Emacs anything.el. A non-empty query also lists
 /// the files of the file folders and web searches for it at the end. Tab or
-/// C-z swaps the candidates for the actions of the highlighted row.
+/// C-z swaps the candidates for the actions of the highlighted row, and Command-L
+/// swaps them for the query in a large font.
 struct LauncherView: View {
     static let minimumSize = CGSize(width: 600, height: 400)
 
@@ -39,6 +40,8 @@ struct LauncherView: View {
                     copyText: copyText,
                     closePanel: viewModel.closeResult
                 )
+            } else if viewModel.isShowingLargeType {
+                LargeTypeView(text: viewModel.largeTypeText ?? "")
             } else if viewModel.isShowingActions {
                 actionList
             } else {
@@ -117,16 +120,16 @@ struct LauncherView: View {
             isRepeat: keyPress.phase == .repeat
         )
         switch command {
-        case .dismiss where viewModel.resultPanel != nil:
-            viewModel.closeResult()
         case .moveSelection(let offset):
             viewModel.moveSelection(by: offset)
         case .dismiss:
-            if !viewModel.hideActions() { dismiss() }
+            if !viewModel.returnToCandidates() { dismiss() }
         case .showActions:
             viewModel.showActions()
         case .captureTask:
             if viewModel.activateTaskCapture() { dismiss() }
+        case .toggleLargeType:
+            viewModel.toggleLargeType()
         case .swallow:
             break
         case nil:
