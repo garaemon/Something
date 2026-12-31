@@ -31,7 +31,8 @@ final class OrgTaskParserTests: XCTestCase {
                     title: "buy milk", keyword: "TODO", isOpen: true,
                     schedule: TaskSchedule(
                         date: scheduledDay.addingTimeInterval(9 * 3600), hasTime: true),
-                    location: OrgTaskLocation(fileURL: fileURL, lineNumber: 2))
+                    location: OrgTaskLocation(fileURL: fileURL, lineNumber: 2),
+                    headingLine: "* TODO buy milk :something:")
             ])
     }
 

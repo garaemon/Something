@@ -40,6 +40,8 @@ trailing_comma:
 
 indentation_width:
   indentation_width: 4
+  # Emacs Lisp in a string literal has its own indentation.
+  include_multiline_strings: false
 
 custom_rules:
   no_block_comments:

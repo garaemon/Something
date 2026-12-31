@@ -48,7 +48,7 @@ extension AppDelegate {
         case .capture:
             return CaptureSource(startCapture: { [weak self] in self?.startCapture($0) })
         case .task:
-            return Self.makeTaskSource(taskReminderMonitor?.tasks ?? [])
+            return makeTaskSource(taskReminderMonitor?.lastScan ?? .empty)
         case .file:
             return Self.makeFileSource(fileLoader.cachedItems)
         case .webSearch:

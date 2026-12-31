@@ -20,4 +20,6 @@ struct OrgTask: Equatable {
     /// The `SCHEDULED` date, or nil for a task without one.
     let schedule: TaskSchedule?
     let location: OrgTaskLocation
+    /// The whole line of the heading, by which Emacs recognizes it.
+    let headingLine: String
 }

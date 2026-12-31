@@ -18,19 +18,7 @@ enum OrgTaskOpener {
     }
 
     private static func showHeading(at location: OrgTaskLocation) -> Bool {
-        guard let executable = EmacsClient.findExecutable() else { return false }
-        let process = Process()
-        process.executableURL = executable
-        process.arguments = EmacsClient.makeOpenArguments(for: location)
-        process.environment = EmacsClient.makeEnvironment(from: ProcessInfo.processInfo.environment)
-        do {
-            try process.run()
-        } catch {
-            NSLog("Failed to run %@: %@", executable.path, error.localizedDescription)
-            return false
-        }
-        process.waitUntilExit()
-        return process.terminationStatus == 0
+        EmacsClient.run(EmacsClient.makeOpenArguments(for: location))?.exitStatus == 0
     }
 
     // Opening a running application brings it to the front. An Emacs in a
