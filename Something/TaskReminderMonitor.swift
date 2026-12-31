@@ -8,6 +8,11 @@ final class TaskReminderMonitor {
     /// within this time.
     nonisolated static let scanInterval: TimeInterval = 300
 
+    /// The tasks of the last finished scan.
+    var tasks: [OrgTask] { loader.cachedItems }
+    /// Receives the tasks of each scan, done ones included.
+    var onTasksLoaded: ([OrgTask]) -> Void = { _ in }
+
     private let loader: BackgroundListLoader<String, OrgTask>
     private var timer: Timer?
 
@@ -26,7 +31,8 @@ final class TaskReminderMonitor {
                 { catalog.loadTasks(URL(fileURLWithPath: $0, isDirectory: true)) }
             }
         )
-        loader.onItemsLoaded = { tasks in
+        loader.onItemsLoaded = { [weak self] tasks in
+            self?.onTasksLoaded(tasks)
             scheduler.sync(TaskReminderPlanner.makeReminders(for: tasks, now: now()))
         }
     }

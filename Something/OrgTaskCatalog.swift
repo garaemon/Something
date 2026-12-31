@@ -20,8 +20,10 @@ struct OrgTaskCatalog {
         let parser = OrgTaskParser(calendar: calendar)
         return [orgDirectory, roamDirectory, dailyDirectory]
             .flatMap(listOrgFiles)
-            .compactMap { try? String(contentsOf: $0, encoding: .utf8) }
-            .flatMap(parser.parse)
+            .flatMap { fileURL in
+                let text = try? String(contentsOf: fileURL, encoding: .utf8)
+                return text.map { parser.parse($0, of: fileURL) } ?? []
+            }
     }
 
     // Hidden files include the `.#note.org` lock files of Emacs.

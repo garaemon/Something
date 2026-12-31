@@ -6,6 +6,9 @@ import XCTest
 final class TaskReminderTests: XCTestCase {
     private let now = Date(timeIntervalSince1970: 1_794_960_000)
 
+    private static let location = OrgTaskLocation(
+        fileURL: URL(fileURLWithPath: "/a.org"), lineNumber: 1)
+
     /// Records what the scheduler asks of the notification center.
     @MainActor
     private final class FakeCenter {
@@ -45,7 +48,8 @@ final class TaskReminderTests: XCTestCase {
     ) -> OrgTask {
         OrgTask(
             title: title, keyword: isOpen ? "TODO" : "DONE", isOpen: isOpen,
-            schedule: TaskSchedule(date: now.addingTimeInterval(seconds), hasTime: hasTime))
+            schedule: TaskSchedule(date: now.addingTimeInterval(seconds), hasTime: hasTime),
+            location: Self.location)
     }
 
     private func makeReminder(_ title: String, after seconds: TimeInterval = 60) -> TaskReminder {
@@ -61,7 +65,7 @@ final class TaskReminderTests: XCTestCase {
                 makeTask("past", after: -60),
                 makeTask("day only", after: 60, hasTime: false),
                 makeTask("done", after: 60, isOpen: false),
-                OrgTask(title: "undated", keyword: "TODO", isOpen: true, schedule: nil),
+                OrgTask(title: "undated", keyword: "TODO", isOpen: true, schedule: nil, location: Self.location),
             ],
             now: now)
 
@@ -165,11 +169,12 @@ final class TaskReminderTests: XCTestCase {
         let center = FakeCenter()
         let title = LockedTitle("first")
         let monitor = TaskReminderMonitor(
-            catalog: OrgTaskCatalog(loadTasks: { [now] directory in
+            catalog: OrgTaskCatalog(loadTasks: { [now, location = Self.location] directory in
                 [
                     OrgTask(
                         title: "\(directory.path) \(title.value)", keyword: "TODO", isOpen: true,
-                        schedule: TaskSchedule(date: now.addingTimeInterval(60), hasTime: true))
+                        schedule: TaskSchedule(date: now.addingTimeInterval(60), hasTime: true),
+                        location: location)
                 ]
             }),
             scheduler: TaskReminderScheduler(center: center.makeCenter()),

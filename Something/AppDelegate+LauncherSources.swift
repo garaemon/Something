@@ -47,6 +47,8 @@ extension AppDelegate {
             return ScratchSource(openScratch: { [weak self] in self?.openScratch() })
         case .capture:
             return CaptureSource(startCapture: { [weak self] in self?.startCapture($0) })
+        case .task:
+            return Self.makeTaskSource(taskReminderMonitor?.tasks ?? [])
         case .file:
             return Self.makeFileSource(fileLoader.cachedItems)
         case .webSearch:

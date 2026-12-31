@@ -9,11 +9,13 @@ final class OrgTaskParserTests: XCTestCase {
         return calendar
     }
 
+    private let fileURL = URL(fileURLWithPath: "/org/a.org")
+
     // 2026-11-18 00:00 in UTC.
     private let scheduledDay = Date(timeIntervalSince1970: 1_794_960_000)
 
     private func parse(_ text: String) -> [OrgTask] {
-        OrgTaskParser(calendar: utcCalendar).parse(text)
+        OrgTaskParser(calendar: utcCalendar).parse(text, of: fileURL)
     }
 
     func test_should_read_captured_task() {
@@ -28,7 +30,8 @@ final class OrgTaskParserTests: XCTestCase {
                 OrgTask(
                     title: "buy milk", keyword: "TODO", isOpen: true,
                     schedule: TaskSchedule(
-                        date: scheduledDay.addingTimeInterval(9 * 3600), hasTime: true))
+                        date: scheduledDay.addingTimeInterval(9 * 3600), hasTime: true),
+                    location: OrgTaskLocation(fileURL: fileURL, lineNumber: 2))
             ])
     }
 
