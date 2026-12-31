@@ -24,13 +24,7 @@ extension AppDelegate {
         case .dictionary:
             return makeDictionarySource(selectedText: selection.text)
         case .emoji:
-            return EmojiSource(
-                index: .bundled,
-                pasteEmoji: { [weak self] in
-                    self?.pasteBack($0, into: selection.sourceApplication)
-                },
-                copyEmoji: PasteboardWriter.copyText
-            )
+            return makeEmojiSource(selection: selection)
         case .window:
             return Self.makeWindowSource([])
         case .application:
@@ -61,6 +55,16 @@ extension AppDelegate {
         case .addTask:
             return AddTaskSource(captureTask: { [weak self] in self?.captureTask($0) })
         }
+    }
+
+    private func makeEmojiSource(selection: CapturedSelection) -> EmojiSource {
+        EmojiSource(
+            index: .bundled,
+            pasteEmoji: { [weak self] in
+                self?.pasteBack($0, into: selection.sourceApplication)
+            },
+            copyEmoji: PasteboardWriter.copyText
+        )
     }
 
     static func makeTimeZoneConversionSource() -> TimeZoneConversionSource {
