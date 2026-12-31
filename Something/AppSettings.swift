@@ -5,7 +5,8 @@ import HotKey
 /// User preferences, saved to `UserDefaults` on every change.
 @MainActor
 final class AppSettings: ObservableObject {
-    static let defaultHotKeyCombo = KeyCombo(key: .x, modifiers: [.command, .shift])
+    // Spotlight holds Command-Space by default, so the user must turn that shortcut off first.
+    static let defaultHotKeyCombo = KeyCombo(key: .space, modifiers: [.command])
     /// `~/ghq`, the default root of ghq.
     static let defaultRepositoryRootPath = FileManager.default.homeDirectoryForCurrentUser
         .appendingPathComponent("ghq").path

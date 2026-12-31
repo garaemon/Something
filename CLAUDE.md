@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project Overview
 
-"Something" is a macOS utility app built with SwiftUI that operates as a background service. The app is designed to be triggered via global hotkey (Cmd+Shift+X by default, configurable in the settings window) and automatically hides when it loses focus, making it behave like a quick-access tool rather than a traditional desktop application.
+"Something" is a macOS utility app built with SwiftUI that operates as a background service. The app is designed to be triggered via global hotkey (Cmd+Space by default, configurable in the settings window) and automatically hides when it loses focus, making it behave like a quick-access tool rather than a traditional desktop application.
 
 ## Build Commands
 
@@ -303,7 +303,7 @@ Keep the section in proportion to the change. One or two sentences without a dia
 ### Key Behavioral Patterns
 
 - **Dock Icon Setting**: The app shows its Dock icon by default (`.regular` activation policy). Turning off "Show icon in Dock" in the settings switches it to `.accessory`, which keeps the app out of the Dock, the Command-Tab switcher, and the menu bar.
-- **Global Hotkey Activation**: Uses HotKey library for every binding in `AppSettings` (Cmd+Shift+X opens the launcher by default). AppDelegate registers all bindings again when the list changes, and pauses them all (the sided monitor too) while the settings window records a new one. A binding with a left or right modifier goes to `SidedHotKeyMonitor` instead of HotKey, and AppDelegate retries the tap whenever the app becomes active. A recorded combination that another binding holds beeps and is ignored.
+- **Global Hotkey Activation**: Uses HotKey library for every binding in `AppSettings` (Cmd+Space opens the launcher by default, once the user turns off the Spotlight shortcut that macOS assigns to it). AppDelegate registers all bindings again when the list changes, and pauses them all (the sided monitor too) while the settings window records a new one. A binding with a left or right modifier goes to `SidedHotKeyMonitor` instead of HotKey, and AppDelegate retries the tap whenever the app becomes active. A recorded combination that another binding holds beeps and is ignored.
 - **Dock Icon Click**: Clicking the app's icon in the Dock, or opening the app again from Finder, while the app runs opens the launcher, like the hot key. Switching to the app with Command-Tab opens nothing, because macOS sends no reopen event for it.
 - **Scratch Window**: AppDelegate owns one scratch window and reuses it, like the settings window. The app saves pending edits when it quits.
 - **Settings Window**: The app has no menu bar while the Dock icon is off, so the launcher lists a settings row. AppDelegate owns one settings window and reuses it. Command-comma opens the same window, because SomethingApp replaces the stock Settings… command. Mascot colors and placement apply on the next launcher open; the preview in the settings window repaints at once.

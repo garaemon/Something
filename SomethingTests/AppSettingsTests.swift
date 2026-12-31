@@ -13,12 +13,12 @@ final class AppSettingsTests: XCTestCase {
         return userDefaults
     }
 
-    func test_should_use_command_shift_x_when_nothing_is_saved() {
+    func test_should_use_command_space_when_nothing_is_saved() {
         let settings = AppSettings(userDefaults: makeUserDefaults())
 
         XCTAssertEqual(
             settings.hotKeyBindings.map(\.keyCombo),
-            [KeyCombo(key: .x, modifiers: [.command, .shift])]
+            [KeyCombo(key: .space, modifiers: [.command])]
         )
         XCTAssertEqual(settings.hotKeyBindings.map(\.command), [.openLauncher])
     }
