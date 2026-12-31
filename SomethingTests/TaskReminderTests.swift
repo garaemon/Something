@@ -12,6 +12,9 @@ final class TaskReminderTests: XCTestCase {
         var pendingIDs: [String] = []
         var isAuthorized = true
         var addError: Error?
+        var authorizationError: Error?
+        var addedTitles: [String] = []
+        var missingPermissionReportCount = 0
         var authorizationRequestCount = 0
 
         func makeCenter() -> ReminderNotificationCenter {
@@ -19,15 +22,20 @@ final class TaskReminderTests: XCTestCase {
                 loadPendingIDs: { @MainActor in self.pendingIDs },
                 requestAuthorization: { @MainActor in
                     self.authorizationRequestCount += 1
+                    if let authorizationError = self.authorizationError {
+                        throw authorizationError
+                    }
                     return self.isAuthorized
                 },
                 add: { @MainActor reminder in
                     if let addError = self.addError { throw addError }
                     self.pendingIDs.append(reminder.id)
+                    self.addedTitles.append(reminder.title)
                 },
                 removePending: { ids in
                     MainActor.assumeIsolated { self.pendingIDs.removeAll { ids.contains($0) } }
-                }
+                },
+                reportMissingPermission: { self.missingPermissionReportCount += 1 }
             )
         }
     }
@@ -102,6 +110,45 @@ final class TaskReminderTests: XCTestCase {
 
         XCTAssertEqual(center.authorizationRequestCount, 2)
         XCTAssertTrue(center.pendingIDs.isEmpty)
+    }
+
+    func test_should_set_reminder_on_next_sync_after_macos_refused() async {
+        let center = FakeCenter()
+        let scheduler = TaskReminderScheduler(center: center.makeCenter())
+
+        center.authorizationError = CocoaError(.featureUnsupported)
+        await scheduler.sync([makeReminder("a")]).value
+        XCTAssertTrue(center.pendingIDs.isEmpty)
+        center.authorizationError = nil
+        await scheduler.sync([makeReminder("a")]).value
+
+        XCTAssertEqual(center.pendingIDs, [makeReminder("a").id])
+    }
+
+    func test_should_report_missing_permission_once() async {
+        let center = FakeCenter()
+        center.isAuthorized = false
+        let scheduler = TaskReminderScheduler(center: center.makeCenter())
+
+        await scheduler.sync([]).value
+        XCTAssertEqual(center.missingPermissionReportCount, 0)
+        await scheduler.sync([makeReminder("a")]).value
+        await scheduler.sync([makeReminder("a")]).value
+
+        XCTAssertEqual(center.missingPermissionReportCount, 1)
+    }
+
+    func test_should_show_late_reminder_once() async {
+        let center = FakeCenter()
+        let answeredAt = now.addingTimeInterval(300)
+        let scheduler = TaskReminderScheduler(center: center.makeCenter(), now: { answeredAt })
+
+        await scheduler.sync([makeReminder("late")]).value
+        // A notification that shows leaves the pending ones.
+        center.pendingIDs = []
+        await scheduler.sync([makeReminder("late")]).value
+
+        XCTAssertEqual(center.addedTitles, ["late"])
     }
 
     func test_should_end_with_last_of_overlapping_syncs() async {
