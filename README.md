@@ -5,7 +5,7 @@
 # Something
 
 Something is a keyboard launcher for macOS, inspired by [anything.el](https://github.com/emacs-jp/anything) of Emacs.
-Press Command-Shift-X, type a few letters, and press Return to open a window, an application, a repository, or a file.
+Press Option-Space, type a few letters, and press Return to open a window, an application, a repository, or a file.
 The same field also calculates, converts, translates, and captures tasks into Org files.
 
 A small robot balances on its wheel next to the launcher while you type.
@@ -58,7 +58,7 @@ macOS asks for these permissions when a feature first needs them:
 
 ## Use the launcher
 
-Press Command-Shift-X in any application to open the launcher, and type words in any order to narrow the list.
+Press Option-Space in any application to open the launcher, and type words in any order to narrow the list.
 The launcher closes when it loses focus.
 
 | Key | Action |
